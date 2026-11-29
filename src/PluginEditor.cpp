@@ -1301,9 +1301,14 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.fillRect(Rectangle<float>(dst.getX(), dst.getBottom() + 3.0f, dst.getWidth(), 2.0f));
     }
     auto small = [&](Rectangle<float> r, const String &t, Justification j = Justification::centredLeft, float size = LS) {
-        g.setFont(font(Face::label, size));
+        g.setFont(font(Face::label, size <= LS ? jmin(13.0f, size * pkui::printScale) : size));   /* (the small print: larger) */
         g.setColour(col::legend);
-        g.drawText(t, r, j, false);
+        /* (its box a little roomier, the text growing from where it starts) */
+        auto rr = r.expanded(0.0f, 3.0f);
+        if (j == Justification::centredLeft) rr = rr.withWidth(rr.getWidth() + 30.0f);
+        else if (j == Justification::centredRight) rr = rr.withLeft(rr.getX() - 30.0f);
+        else rr = rr.expanded(15.0f, 0.0f);
+        g.drawText(t, rr, j, false);
     };
     small(R(590, 551, 610, 561), "8 VOICE", Justification::centredLeft, 10.0f);
     small(R(590, 561, 610, 571), "16 VOICE", Justification::centredLeft, 10.0f);
@@ -1598,6 +1603,7 @@ struct PeekEditor::Shade : juce::Component {
 
 PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), panel(p)
 {
+    pkui::printScale = 1.2f;             /* (the desktop panel's small print: larger, readable at the window's usual size) */
     addAndMakeVisible(panel);
     panel.setBounds(0, 0, PeekPanel::W, PeekPanel::H);
     shade = std::make_unique<Shade>(*this);   /* (the section zoom's veil, hidden until a section is shown large) */
