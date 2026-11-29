@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.1.1
+Easier to read: the panel's small print is larger - the lists next to the buttons (Manual, Mod Env 1, Low, High ...), Active Voices, Hold and the like.
+
 ## 1.1.0
 Sharing sounds made easy: the SAVE window has two new buttons.
 - **Folder** opens the folder with your own patches in Explorer, Finder or the file manager.
