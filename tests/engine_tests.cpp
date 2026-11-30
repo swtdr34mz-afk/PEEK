@@ -5,10 +5,12 @@
  * unison, the arp, every FX routing, the matrix's every destination at full depth, any buffer size the same, 8 and 16
  * voices, the CPU. A failure exits non-zero. */
 #include "Engine.h"
+#include "PeakSysex.h"
 #include "Presets.h"
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 using namespace pk;
@@ -227,6 +229,80 @@ int main()
             CHECK(!s.nan && s.peak < 4.0f, "destination %s depth %d: peak %.2f", MODDST_NAME[d], depth, s.peak);
         }
     std::printf("matrix: done\n");
+    /* the Peak's SysEx: its Init Patch (as Components dumps it) is PEEK's Init Patch; a bank of them, other SysEx
+     * between, a cut-off one at the end */
+    {
+        static const uint8_t initBody[] = {
+            73, 110, 105, 116, 32, 80, 97, 116, 99, 104, 32, 32, 32, 32, 32, 32, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 25, 0, 64, 60, 64, 0, 0, 0, 0, 127, 0, 0, 64, 64,
+            0, 64, 0, 64, 64, 0, 2, 4, 0, 64, 64, 64, 0, 0, 64, 0, 76, 0, 0, 64, 64, 0, 64, 0,
+            64, 64, 0, 2, 4, 0, 64, 64, 64, 0, 0, 64, 0, 76, 0, 0, 64, 64, 0, 64, 0, 64, 64, 0,
+            2, 4, 0, 64, 64, 64, 0, 0, 64, 0, 76, 0, 0, 127, 64, 0, 0, 0, 0, 0, 0, 0, 0, 64,
+            127, 127, 127, 0, 0, 1, 0, 127, 0, 127, 64, 64, 0, 0, 1, 64, 64, 0, 0, 0, 64, 0, 0, 0,
+            2, 90, 127, 40, 64, 0, 0, 3, 0, 2, 75, 35, 45, 64, 1, 0, 3, 2, 75, 35, 45, 64, 1, 0,
+            3, 0, 64, 0, 16, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 64, 0, 16, 0, 0, 0, 0, 0,
+            1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 127, 0, 7, 64, 85, 0, 32, 0, 0, 0, 0,
+            1, 90, 50, 1, 64, 64, 4, 74, 0, 40, 0, 0, 1, 20, 64, 64, 90, 2, 0, 60, 0, 3, 0, 0,
+            0, 64, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0,
+            64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0,
+            64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0,
+            64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 0,
+            64, 0, 0, 0, 64, 0, 0, 0, 64, 0, 0, 64, 16, 0, 64, 16, 0, 0, 0, 0, 64, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 110, 105, 116, 32, 80, 97, 116, 99, 104, 32, 32, 32,
+            32, 32, 32, 64, 127, 0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        };
+        auto message = [](int no) {
+            std::vector<uint8_t> m = {0xF0, 0x00, 0x20, 0x29, 0x01, 0x11, 0x01, 0x33, 0x01, 0x00, 0x00, 0x00, 0x01, (uint8_t)no, 0x00, 0x00};
+            m.insert(m.end(), initBody, initBody + sizeof initBody);
+            m.resize(526, 0);
+            m.push_back(0xF7);
+            return m;
+        };
+        std::vector<Patch> got;
+        auto one = message(0);
+        CHECK(peaksx::parse(one.data(), one.size(), got) == 1 && got.size() == 1, "one Peak patch: %d found", (int)got.size());
+        if (got.size() == 1) {
+            Patch init;
+            patchInit(init);
+            CHECK(std::string(got[0].name) == "Init Patch", "the Peak patch's name: '%s'", got[0].name);
+            for (int k = 0; k < NPARAM; k++) {
+                const bool sync = k == P_LFO1 + LFO_RATE || k == P_LFO1 + LFO_SYNC || k == P_LFO2 + LFO_SYNC
+                                  || k == P_LFO3 + L34_SYNC || k == P_LFO4 + L34_SYNC;
+                CHECK(sync || got[0].v[k] == init.v[k], "the Peak's Init: %s is %d, not %d", PARAM[k].id, got[0].v[k], init.v[k]);
+            }
+        }
+        /* a bank: 3 patches, one renamed with its filter half shut, a foreign message between, a broken one last */
+        std::vector<uint8_t> bank;
+        for (int no = 0; no < 3; no++) {
+            auto m = message(no);
+            if (no == 1) {
+                const char *nm = "Fat Bass        ";
+                for (int c = 0; c < 16; c++)
+                    m[16 + c] = (uint8_t)nm[c];
+                m[16 + 0x81] = 64;                     /* FREQUENCY 128 */
+                m[16 + 0x82] = 0;
+                m[16 + 0x36] = 4;                      /* osc 1: More, the 10th wavetable */
+                m[16 + 0x37] = 13;
+            }
+            bank.insert(bank.end(), m.begin(), m.end());
+            const uint8_t other[] = {0xF0, 0x7E, 0x00, 0x06, 0x01, 0xF7};
+            bank.insert(bank.end(), other, other + sizeof other);
+        }
+        auto cut = message(3);
+        bank.insert(bank.end(), cut.begin(), cut.begin() + 200);
+        got.clear();
+        CHECK(peaksx::parse(bank.data(), bank.size(), got) == 3, "a Peak bank: %d found, not 3", (int)got.size());
+        if (got.size() == 3) {
+            CHECK(std::string(got[1].name) == "Fat Bass", "the bank's 2nd name: '%s'", got[1].name);
+            CHECK(got[1].v[P_FREQ] == 128 && got[0].v[P_FREQ] == 255, "the bank's FREQUENCY: %d %d", got[1].v[P_FREQ], got[0].v[P_FREQ]);
+            CHECK(got[1].v[P_OSC1 + OSC_WAVE] == W_MORE && got[1].v[P_OSC1 + OSC_MORE] == 9, "the bank's wavetable: %d", got[1].v[P_OSC1 + OSC_MORE]);
+        }
+        std::printf("Peak SysEx: done\n");
+    }
     /* any buffer size: the same sound */
     {
         std::vector<float> a, b;

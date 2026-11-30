@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginEditor.h"
+#include "PeakImport.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
@@ -959,7 +960,7 @@ void Panel::saveDialog()
     dialog = w;
     pdlg::showInside(*this, w);
     w->enterModalState(true, juce::ModalCallbackFunction::create([self, w](int r) {
-                           if (self && pfio::handle(r, *self, PeekProcessor::patchFolder(), ".peek", "patch", [self] { if (self) { self->proc.rescanUser(); self->repaint(); } }))
+                           if (self && pfio::handle(r, *self, PeekProcessor::patchFolder(), ".peek", "patch", [self] { if (self) { self->proc.rescanUser(); self->repaint(); } }, false, peakSysexImport()))
                                return;
                            if (self && r == 1)
                                pdlg::checked(self->proc.savePatch(w->getTextEditorContents("name")), *self);
