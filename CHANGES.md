@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.4.0
+New: TOOLTIPS. Hold the mouse over any knob, fader or button: its name and one line on what it does (the same words as in the new manual). New: the ? button: it opens the manual, and switches the tooltips off and on again (for all swtdr34mz plugins at once).
+
 ## 1.3.1
 Fix: the Peak import now also reads the patches the Peak itself sends (its own SysEx dumps start a little differently from the ones Novation Components saves) - before, such a file came in as "not a patch".
 

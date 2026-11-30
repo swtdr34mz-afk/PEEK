@@ -10,6 +10,7 @@
  * steps through them, a row button picks the row the data knob and VALUE change. With the mouse: the wheel over the
  * display turns the data knob, a click on a row picks from its list. */
 #pragma once
+#include "TipsText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 
@@ -126,5 +127,8 @@ private:
         explicit Anim(PeekEditor &e) : ed(e) {}
         void timerCallback() override { ed.animate(); }
     } anim{*this};
+    /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
+    swtd::Tips tips { this, "peek", kTips };
+    swtd::HelpButton help { "peek" };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeekEditor)
 };
