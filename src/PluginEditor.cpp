@@ -1251,6 +1251,9 @@ void Panel::build()
             q->endChangeGesture();
             touchGlobal(q);
         }, [this] { return proc.apvts.getRawParameterValue("host_sync")->load() > 0.5f; }, 40, 18)->param = [glob] { return glob("host_sync"); };
+        /* PHONE: the phone remote's QR code, lit while the remote is on */
+        button(720, 561, BtnStyle::rubber, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 24).withCentre(at(720, 561).toInt())); },
+               [this] { return proc.remote.isEnabled(); }, 40, 18);
     }
     /* the active voices: two rows of four (16 voices: each LED two voices, both lit as one) */
     {
@@ -1314,6 +1317,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     small(R(590, 561, 610, 571), "16 VOICE", Justification::centredLeft, 10.0f);
     small(R(532, 556, 548, 566), "VOICES", Justification::centredRight, 10.0f);
     small(R(651, 556, 690, 566), "HOST SYNC", Justification::centredLeft, 10.0f);
+    small(R(731, 556, 770, 566), "PHONE", Justification::centredLeft, 10.0f);
 
     /* the sections */
     for (auto &s : sections)

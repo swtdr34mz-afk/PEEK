@@ -76,6 +76,13 @@ envelope sliders the envelope SELECT shows.
 MIDI: CC 1 mod wheel, CC 11 expression (pedal 1), CC 2 and 4 pedal 2, CC 3 the CV input (64 the middle), CC 64
 sustain, CC 80 / 81 ANIMATE 1 / 2, channel and poly pressure.
 
+## Phone remote
+
+**PHONE** (in the bottom strip, after HOST SYNC): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets the filter, the amp and mod 1 envelopes, distortion, chorus, delay, reverb and volume, ARP / LATCH / GLIDE, glide time, detune, ANIMATE (held), PANIC and the patches (< >).
+Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
+private networks.
+**EDIT** on the phone makes it your own page: hide controls, add any other control of the plugin, move and rename them, pick knob / fader / list and make your own tabs (saved on this computer; **DEFAULT** brings the original back).
+
 ## Building
 
 ```
