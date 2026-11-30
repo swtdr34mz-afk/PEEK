@@ -4,6 +4,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.3.0
+New: import your sounds from a real Novation Peak. SAVE -> Import... now also takes Peak SysEx files (.syx) - a single patch or a whole bank of 128, as Novation Components or any SysEx tool saves them (a .zip of them works too). Every patch in the file shows up under your own patches with its name.
+Brought over: oscillators, wavetables, mixer, filter, the three envelopes, all four LFOs, ANIMATE, arp and clock, the effects and both mod matrices; the 2.0 firmware's FM page lands in free matrix slots. PEEK's wavetables and FX are its own, so a sound can come out a little different from the hardware. Patches that sound off? Post the .syx on the Discord.
+
 ## 1.2.0
 New: PHONE REMOTE. Click PHONE in the bottom strip (after HOST SYNC), switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets the filter, the envelopes, the effects, Arp / Latch / Glide, ANIMATE (held), PANIC and the patches - nothing to install. Windows may ask once about network access: allow it for private networks.
 New: your own phone page: tap EDIT on the phone to choose what is on it - hide controls, add any other control of the plugin, move and rename them, pick knob, fader or list and make your own tabs. Saved on this computer; DEFAULT brings the original page back.

@@ -4,7 +4,8 @@
  * - "Folder" opens it in Explorer, Finder or the file manager;
  * - "Import..." takes in sounds: the files themselves, or a zip of them (the zip's folders do not matter, files that
  *   are not the plugin's sounds are left out). A sound never replaces one already there: the very same file is
- *   skipped, another under the same name gets a name of its own ("NAME (2)"). */
+ *   skipped, another under the same name gets a name of its own ("NAME (2)").
+ * - a plugin can take in other files too (a hardware synth's .syx dumps): a Convert turns them into its sounds. */
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <functional>
 #include <memory>
@@ -16,6 +17,19 @@ enum { OPEN = 2, IMPORT = 3 };   /* the two buttons' results in a dialog (1 and 
 struct Result
 {
     int added = 0, same = 0, other = 0, failed = 0;
+};
+
+/* other files a plugin takes in: pattern ("*.syx"), and what turns one (its name, its bytes) into sounds in the
+ * folder (with put()); it returns false if the file is not one it knows */
+struct Convert
+{
+    juce::String pattern, what;   /* the file chooser's pattern, and their name in its title (".syx dumps") */
+    std::function<bool(const juce::String &, const juce::MemoryBlock &, const juce::File &, Result &)> fn;
+    bool takes(const juce::String &name) const
+    {
+        return fn != nullptr && pattern.isNotEmpty() && !name.startsWith("._")
+               && juce::StringArray::fromTokens(pattern, ";", "").contains("*" + name.fromLastOccurrenceOf(".", true, false).toLowerCase());
+    }
 };
 
 /* the folder in Explorer / Finder / the file manager */
@@ -45,7 +59,8 @@ inline void put(const juce::File &folder, const juce::String &fileName, const ju
 
 /* files and zips into the folder; ext: the sounds' extension (".p67"); zipToBank: a zip's sounds into a folder of
  * their own, named after the zip (for plugins that show such folders as banks) */
-inline Result importFiles(const juce::Array<juce::File> &files, const juce::File &folder, const juce::String &ext, bool zipToBank = false)
+inline Result importFiles(const juce::Array<juce::File> &files, const juce::File &folder, const juce::String &ext, bool zipToBank = false,
+                          const Convert &convert = {})
 {
     constexpr int MAXBYTES = 4 << 20;   /* a sound is a few kB: anything bigger is not one */
     Result r;
@@ -65,7 +80,8 @@ inline Result importFiles(const juce::Array<juce::File> &files, const juce::File
                 auto name = e->filename.replaceCharacter('\\', '/').fromLastOccurrenceOf("/", false, false);
                 if (name.isEmpty())
                     continue;                              /* a folder */
-                if (!wanted(name) || e->isSymbolicLink || e->filename.contains("__MACOSX") || e->uncompressedSize > MAXBYTES) {
+                const bool conv = convert.takes(name);
+                if ((!wanted(name) && !conv) || e->isSymbolicLink || e->filename.contains("__MACOSX") || e->uncompressedSize > MAXBYTES) {
                     r.other++;
                     continue;
                 }
@@ -75,10 +91,20 @@ inline Result importFiles(const juce::Array<juce::File> &files, const juce::File
                     r.failed++;
                     continue;
                 }
-                put(dest, name, mb, r);
+                if (conv) {
+                    if (!convert.fn(name, mb, dest, r))
+                        r.other++;
+                } else
+                    put(dest, name, mb, r);
             }
             if (zipToBank && dest.findChildFiles(juce::File::findFiles, false).isEmpty())
                 dest.deleteFile();                     /* (no sounds in it: no empty bank) */
+        } else if (convert.takes(f.getFileName()) && f.getSize() <= MAXBYTES) {
+            juce::MemoryBlock mb;
+            if (!f.loadFileAsData(mb))
+                r.failed++;
+            else if (!convert.fn(f.getFileName(), mb, folder, r))
+                r.other++;
         } else if (wanted(f.getFileName()) && f.getSize() <= MAXBYTES) {
             juce::MemoryBlock mb;
             if (f.loadFileAsData(mb))
@@ -131,19 +157,21 @@ inline void tell(juce::Component &owner, const juce::String &title, const juce::
 /* "Import...": pick sound files or zips (it starts in Downloads), they go into the folder, then reload() (the plugin
  * reads its folder again) and a message says what came in */
 inline void choose(juce::Component &owner, const juce::File &folder, const juce::String &ext, const juce::String &word,
-                   std::function<void()> reload, bool zipToBank = false)
+                   std::function<void()> reload, bool zipToBank = false, Convert convert = {})
 {
     auto home = juce::File::getSpecialLocation(juce::File::userHomeDirectory);
     auto start = home.getChildFile("Downloads").isDirectory() ? home.getChildFile("Downloads") : home;
-    auto *fc = new juce::FileChooser("Import " + word + "s (" + ext + " files, or a .zip of them)", start, "*" + ext + ";*.zip",
+    const juce::String title = "Import " + word + "s (" + ext + " files" + (convert.fn ? ", " + convert.what : juce::String()) + ", or a .zip of them)";
+    const juce::String pattern = "*" + ext + (convert.fn ? ";" + convert.pattern : juce::String()) + ";*.zip";
+    auto *fc = new juce::FileChooser(title, start, pattern,
                                      true, false, &window(owner));
     juce::Component::SafePointer<juce::Component> sp(&owner);
     fc->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
                         | juce::FileBrowserComponent::canSelectMultipleItems,
-                    [fc, sp, folder, ext, word, reload, zipToBank](const juce::FileChooser &c) {
+                    [fc, sp, folder, ext, word, reload, zipToBank, convert](const juce::FileChooser &c) {
                         auto files = c.getResults();
                         if (!files.isEmpty()) {
-                            auto r = importFiles(files, folder, ext, zipToBank);
+                            auto r = importFiles(files, folder, ext, zipToBank, convert);
                             if (sp != nullptr) {
                                 if (r.added > 0 && reload)
                                     reload();
@@ -156,14 +184,14 @@ inline void choose(juce::Component &owner, const juce::File &folder, const juce:
 
 /* a dialog's result: OPEN or IMPORT handled (true), else false */
 inline bool handle(int result, juce::Component &owner, const juce::File &folder, const juce::String &ext, const juce::String &word,
-                   std::function<void()> reload, bool zipToBank = false)
+                   std::function<void()> reload, bool zipToBank = false, Convert convert = {})
 {
     if (result == OPEN)
         open(folder);
     else if (result == IMPORT)
-        juce::MessageManager::callAsync([sp = juce::Component::SafePointer<juce::Component>(&owner), folder, ext, word, reload, zipToBank] {
+        juce::MessageManager::callAsync([sp = juce::Component::SafePointer<juce::Component>(&owner), folder, ext, word, reload, zipToBank, convert] {
             if (sp != nullptr)   /* (after the dialog is gone) */
-                choose(*sp, folder, ext, word, reload, zipToBank);
+                choose(*sp, folder, ext, word, reload, zipToBank, convert);
         });
     else
         return false;

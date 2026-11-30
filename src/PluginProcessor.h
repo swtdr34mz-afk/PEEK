@@ -70,6 +70,8 @@ public:
     /* the user's patches (SAVE): files in Documents/PEEK/Patches, after the factory ones */
     std::vector<pk::Patch> userPatches;
     static juce::File patchFolder();
+    /* a patch as its file's bytes (a .peek: what SAVE writes) */
+    static juce::MemoryBlock patchFileData(const pk::Patch &p);
     void loadUserPatches();
     /* the folder read again (after an import): the sound playing keeps its number */
     void rescanUser()
