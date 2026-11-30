@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginEditor.h"
+#include "PeakImport.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
@@ -177,6 +178,9 @@ private:
     float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, turned = 0.0f, bodyScale = 0.0f;
     juce::Image body;
     int startV = 0;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = endless ? nullptr : target(); return f; }
 };
 
 /* ----------------------------------------------------------------------------- a slider --- */
@@ -255,6 +259,9 @@ private:
     std::function<void(juce::RangedAudioParameter *)> onTouch;
     float shownPos = -1.0f, startPos = 0.0f, startY = 0.0f;
     bool popup = false;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = target(); return f; }
 };
 
 /* ------------------------------------------------------------------------------ a button --- */
@@ -331,6 +338,9 @@ private:
     bool lit = false, down = false, popup = false;
     juce::Image cache[8];
     float cacheScale = 0.0f;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; return f; }
 };
 
 /* ----------------------------------------------------------------------------- LEDs --- */
@@ -394,6 +404,9 @@ private:
     std::function<void(int)> pick;
     std::vector<float> shown;
     float w;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; return f; }
 };
 } // namespace
 
@@ -959,7 +972,7 @@ void Panel::saveDialog()
     dialog = w;
     pdlg::showInside(*this, w);
     w->enterModalState(true, juce::ModalCallbackFunction::create([self, w](int r) {
-                           if (self && pfio::handle(r, *self, PeekProcessor::patchFolder(), ".peek", "patch", [self] { if (self) { self->proc.rescanUser(); self->repaint(); } }))
+                           if (self && pfio::handle(r, *self, PeekProcessor::patchFolder(), ".peek", "patch", [self] { if (self) { self->proc.rescanUser(); self->repaint(); } }, false, peakSysexImport()))
                                return;
                            if (self && r == 1)
                                pdlg::checked(self->proc.savePatch(w->getTextEditorContents("name")), *self);
@@ -1630,6 +1643,14 @@ PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     s = juce::jlimit(0.45, fit, s);
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
+    addAndMakeVisible(help);
+    help.place(0.87f, 0.02f, 0.012f);
+    tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
+        juce::ignoreUnused(c, pt);
+        swtd::Found f;
+        if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Fader *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
+        return f;
+    });
 }
 
 PeekEditor::~PeekEditor() { anim.stopTimer(); }
@@ -1689,6 +1710,7 @@ void PeekEditor::animate()
 
 void PeekEditor::resized()
 {
+    help.place(0.87f, 0.02f, 0.012f);
     float s = (float)getWidth() / (float)PeekPanel::W;
     panel.setTransform(panelTransform(zoomed));
     if (shade) {

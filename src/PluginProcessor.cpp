@@ -221,6 +221,14 @@ bool PeekProcessor::patchFromXml(const juce::XmlElement &x, Patch &p)
     return true;
 }
 
+juce::MemoryBlock PeekProcessor::patchFileData(const Patch &p)
+{
+    juce::XmlElement xml("PEEKPATCH");
+    patchToXml(p, xml);
+    auto text = xml.toString();
+    return juce::MemoryBlock(text.toRawUTF8(), text.getNumBytesAsUTF8());
+}
+
 void PeekProcessor::loadUserPatches()
 {
     userPatches.clear();
