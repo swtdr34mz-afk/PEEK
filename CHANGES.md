@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.3.1
+Fix: the Peak import now also reads the patches the Peak itself sends (its own SysEx dumps start a little differently from the ones Novation Components saves) - before, such a file came in as "not a patch".
+
 ## 1.3.0
 New: import your sounds from a real Novation Peak. SAVE -> Import... now also takes Peak SysEx files (.syx) - a single patch or a whole bank of 128, as Novation Components or any SysEx tool saves them (a .zip of them works too). Every patch in the file shows up under your own patches with its name.
 Brought over: oscillators, wavetables, mixer, filter, the three envelopes, all four LFOs, ANIMATE, arp and clock, the effects and both mod matrices; the 2.0 firmware's FM page lands in free matrix slots. PEEK's wavetables and FX are its own, so a sound can come out a little different from the hardware. Patches that sound off? Post the .syx on the Discord.
