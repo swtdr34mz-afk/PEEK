@@ -2,7 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 /* A Novation Peak's patches as SysEx (.syx: one patch, or a whole bank of 128) into PEEK's patches.
  *
- * A patch dump is one SysEx message: F0 00 20 29 01 11 01 33 ..., 16 bytes of header, then the patch, F7. The patch's
+ * A patch dump is one SysEx message of 527 bytes: F0 00 20 29 01 11 ... (or 01 10 ...), 16 bytes of header, then the patch, F7. The patch's
  * bytes are counted from the end of the header: the name (16 characters) first, then the parameters, one byte each
  * (0..127), or two for the fine ones (FREQUENCY, the levels, COARSE, ...: the first byte times two, plus the second's
  * top bit, 0..255). A "centred" value has its middle at 64 (or 64/0, i.e. 128, for two bytes). The offsets are the
@@ -22,7 +22,7 @@ namespace pk
 {
 namespace peaksx
 {
-constexpr int HEADER = 16;           /* F0 00 20 29 01 11 01 33 01 00 00 00 01 nn 00 00 */
+constexpr int HEADER = 16;           /* F0 00 20 29 01 11 01 33 01 00 00 00 01 nn 00 00, or F0 00 20 29 01 10 00 7E 00 .. */
 constexpr int BODY_MIN = 0x186;      /* the last parameter read (LFO 4 Fade), +1 */
 
 struct Reader
@@ -269,11 +269,13 @@ inline bool decode(const uint8_t *b, int n, Patch &p)
     return true;
 }
 
-/* a Peak patch dump? (b: a whole SysEx message, F0 .. F7) */
+/* a Peak patch dump? (b: a whole SysEx message, F0 .. F7). Novation's id (00 20 29), then 01 and 11 or 10: Components
+ * and the Peak's own dumps differ in the bytes after it (01 33 ..., 00 7E ...), so those are not checked - the
+ * length is: a patch dump is 527 bytes (a few more or less are let through) */
 inline bool isPatch(const uint8_t *b, size_t n)
 {
-    static const uint8_t id[] = {0xF0, 0x00, 0x20, 0x29, 0x01, 0x11, 0x01, 0x33};
-    return n >= (size_t)(HEADER + BODY_MIN) && std::equal(id, id + sizeof id, b);
+    static const uint8_t id[] = {0xF0, 0x00, 0x20, 0x29, 0x01};
+    return n + 1 >= 500 && n + 1 <= 560 && std::equal(id, id + sizeof id, b) && (b[5] == 0x11 || b[5] == 0x10);
 }
 
 /* every Peak patch in a .syx file's bytes (one, a bank, or any number); the count found */
