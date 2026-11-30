@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginEditor.h"
+#include "PeakImport.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
@@ -177,6 +178,9 @@ private:
     float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, turned = 0.0f, bodyScale = 0.0f;
     juce::Image body;
     int startV = 0;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = endless ? nullptr : target(); return f; }
 };
 
 /* ----------------------------------------------------------------------------- a slider --- */
@@ -255,6 +259,9 @@ private:
     std::function<void(juce::RangedAudioParameter *)> onTouch;
     float shownPos = -1.0f, startPos = 0.0f, startY = 0.0f;
     bool popup = false;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = target(); return f; }
 };
 
 /* ------------------------------------------------------------------------------ a button --- */
@@ -331,6 +338,9 @@ private:
     bool lit = false, down = false, popup = false;
     juce::Image cache[8];
     float cacheScale = 0.0f;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; return f; }
 };
 
 /* ----------------------------------------------------------------------------- LEDs --- */
@@ -394,6 +404,9 @@ private:
     std::function<void(int)> pick;
     std::vector<float> shown;
     float w;
+public:
+    /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
+    swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; return f; }
 };
 } // namespace
 
@@ -959,7 +972,7 @@ void Panel::saveDialog()
     dialog = w;
     pdlg::showInside(*this, w);
     w->enterModalState(true, juce::ModalCallbackFunction::create([self, w](int r) {
-                           if (self && pfio::handle(r, *self, PeekProcessor::patchFolder(), ".peek", "patch", [self] { if (self) { self->proc.rescanUser(); self->repaint(); } }))
+                           if (self && pfio::handle(r, *self, PeekProcessor::patchFolder(), ".peek", "patch", [self] { if (self) { self->proc.rescanUser(); self->repaint(); } }, false, peakSysexImport()))
                                return;
                            if (self && r == 1)
                                pdlg::checked(self->proc.savePatch(w->getTextEditorContents("name")), *self);
@@ -1251,6 +1264,9 @@ void Panel::build()
             q->endChangeGesture();
             touchGlobal(q);
         }, [this] { return proc.apvts.getRawParameterValue("host_sync")->load() > 0.5f; }, 40, 18)->param = [glob] { return glob("host_sync"); };
+        /* PHONE: the phone remote's QR code, lit while the remote is on */
+        button(720, 561, BtnStyle::rubber, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 24).withCentre(at(720, 561).toInt())); },
+               [this] { return proc.remote.isEnabled(); }, 40, 18);
     }
     /* the active voices: two rows of four (16 voices: each LED two voices, both lit as one) */
     {
@@ -1301,14 +1317,20 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.fillRect(Rectangle<float>(dst.getX(), dst.getBottom() + 3.0f, dst.getWidth(), 2.0f));
     }
     auto small = [&](Rectangle<float> r, const String &t, Justification j = Justification::centredLeft, float size = LS) {
-        g.setFont(font(Face::label, size));
+        g.setFont(font(Face::label, size <= LS ? jmin(13.0f, size * pkui::printScale) : size));   /* (the small print: larger) */
         g.setColour(col::legend);
-        g.drawText(t, r, j, false);
+        /* (its box a little roomier, the text growing from where it starts) */
+        auto rr = r.expanded(0.0f, 3.0f);
+        if (j == Justification::centredLeft) rr = rr.withWidth(rr.getWidth() + 30.0f);
+        else if (j == Justification::centredRight) rr = rr.withLeft(rr.getX() - 30.0f);
+        else rr = rr.expanded(15.0f, 0.0f);
+        g.drawText(t, rr, j, false);
     };
     small(R(590, 551, 610, 561), "8 VOICE", Justification::centredLeft, 10.0f);
     small(R(590, 561, 610, 571), "16 VOICE", Justification::centredLeft, 10.0f);
     small(R(532, 556, 548, 566), "VOICES", Justification::centredRight, 10.0f);
     small(R(651, 556, 690, 566), "HOST SYNC", Justification::centredLeft, 10.0f);
+    small(R(731, 556, 770, 566), "PHONE", Justification::centredLeft, 10.0f);
 
     /* the sections */
     for (auto &s : sections)
@@ -1598,6 +1620,7 @@ struct PeekEditor::Shade : juce::Component {
 
 PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), panel(p)
 {
+    pkui::printScale = 1.2f;             /* (the desktop panel's small print: larger, readable at the window's usual size) */
     addAndMakeVisible(panel);
     panel.setBounds(0, 0, PeekPanel::W, PeekPanel::H);
     shade = std::make_unique<Shade>(*this);   /* (the section zoom's veil, hidden until a section is shown large) */
@@ -1620,6 +1643,14 @@ PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     s = juce::jlimit(0.45, fit, s);
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
+    addAndMakeVisible(help);
+    help.place(0.87f, 0.02f, 0.012f);
+    tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
+        juce::ignoreUnused(c, pt);
+        swtd::Found f;
+        if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Fader *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
+        return f;
+    });
 }
 
 PeekEditor::~PeekEditor() { anim.stopTimer(); }
@@ -1679,6 +1710,7 @@ void PeekEditor::animate()
 
 void PeekEditor::resized()
 {
+    help.place(0.87f, 0.02f, 0.012f);
     float s = (float)getWidth() / (float)PeekPanel::W;
     panel.setTransform(panelTransform(zoomed));
     if (shade) {

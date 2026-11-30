@@ -10,6 +10,7 @@
 #include <atomic>
 #include "Engine.h"
 #include "Presets.h"
+#include "SwtdRemote.h"
 
 class PeekProcessor : public juce::AudioProcessor
 {
@@ -69,6 +70,8 @@ public:
     /* the user's patches (SAVE): files in Documents/PEEK/Patches, after the factory ones */
     std::vector<pk::Patch> userPatches;
     static juce::File patchFolder();
+    /* a patch as its file's bytes (a .peek: what SAVE writes) */
+    static juce::MemoryBlock patchFileData(const pk::Patch &p);
     void loadUserPatches();
     /* the folder read again (after an import): the sound playing keeps its number */
     void rescanUser()
@@ -115,6 +118,13 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     static void patchToXml(const pk::Patch &p, juce::XmlElement &x);
     static bool patchFromXml(const juce::XmlElement &x, pk::Patch &p);
+
+public:
+    /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
+    swtd::remote::Remote remote{"PEEK", juce::Colour(0xffff5ac8), this};
+
+private:
+    void setupRemote();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeekProcessor)
 };

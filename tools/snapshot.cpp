@@ -4,11 +4,23 @@
  *   PeekShot out.png [scale] [patch] [menu] [page] */
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "PeakImport.h"
 #include <typeinfo>
 
 int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    if (auto *imp = std::getenv("PEEK_IMPORT")) {  /* (file.syx|folder: "Import..." with it, into the folder) */
+        auto parts = juce::StringArray::fromTokens(imp, "|", "");
+        juce::Array<juce::File> files;
+        files.add(juce::File(parts[0]));
+        auto r = pfio::importFiles(files, juce::File(parts[1]), ".peek", false, peakSysexImport());
+        std::printf("%s\n", pfio::summary(r, "patch").toRawUTF8());
+        for (auto &f : juce::File(parts[1]).findChildFiles(juce::File::findFiles, false, "*.peek"))
+            if (auto x = juce::XmlDocument::parse(f))
+                std::printf("  %s: %s, freq %d\n", f.getFileName().toRawUTF8(), x->getStringAttribute("name").toRawUTF8(), x->getIntAttribute("freq"));
+        return r.added > 0 ? 0 : 1;
+    }
     juce::String out = argc > 1 ? argv[1] : "shot.png";
     float scale = argc > 2 ? (float)std::atof(argv[2]) : 1.0f;
     int prog = argc > 3 ? std::atoi(argv[3]) : 0;

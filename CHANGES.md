@@ -4,8 +4,30 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
-## 1.1.1
+## 1.4.1
 Smoother filter: turning the cutoff no longer steps. The cutoff knob's 256 steps (half a semitone each) now glide into one another, and modulation of the cutoff from the mod matrix moves smoothly too - no stair-step sound when you sweep the filter, also with high resonance. (Also in the MPC version.)
+
+## 1.4.0
+New: TOOLTIPS. Hold the mouse over any knob, fader or button: its name and one line on what it does (the same words as in the new manual). New: the ? button: it opens the manual, and switches the tooltips off and on again (for all swtdr34mz plugins at once).
+
+## 1.3.1
+Fix: the Peak import now also reads the patches the Peak itself sends (its own SysEx dumps start a little differently from the ones Novation Components saves) - before, such a file came in as "not a patch".
+
+## 1.3.0
+New: import your sounds from a real Novation Peak. SAVE -> Import... now also takes Peak SysEx files (.syx) - a single patch or a whole bank of 128, as Novation Components or any SysEx tool saves them (a .zip of them works too). Every patch in the file shows up under your own patches with its name.
+Brought over: oscillators, wavetables, mixer, filter, the three envelopes, all four LFOs, ANIMATE, arp and clock, the effects and both mod matrices; the 2.0 firmware's FM page lands in free matrix slots. PEEK's wavetables and FX are its own, so a sound can come out a little different from the hardware. Patches that sound off? Post the .syx on the Discord.
+
+## 1.2.0
+New: PHONE REMOTE. Click PHONE in the bottom strip (after HOST SYNC), switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets the filter, the envelopes, the effects, Arp / Latch / Glide, ANIMATE (held), PANIC and the patches - nothing to install. Windows may ask once about network access: allow it for private networks.
+New: your own phone page: tap EDIT on the phone to choose what is on it - hide controls, add any other control of the plugin, move and rename them, pick knob, fader or list and make your own tabs. Saved on this computer; DEFAULT brings the original page back.
+
+## 1.1.2
+<!-- no-announce -->
+New: a Mac installer (.pkg). Double-click it and the VST3, the AU and the standalone app go into the right folders - no copying and no Terminal (xattr) step any more. The first time, macOS asks once: System Settings -> Privacy & Security -> Open Anyway. Under Customize you can leave parts out.
+Based on the installer Adrian Dantas (github.com/adriandantas) built for HYDRATE - thank you!
+
+## 1.1.1
+Easier to read: the panel's small print is larger - the lists next to the buttons (Manual, Mod Env 1, Low, High ...), Active Voices, Hold and the like.
 
 ## 1.1.0
 Sharing sounds made easy: the SAVE window has two new buttons.

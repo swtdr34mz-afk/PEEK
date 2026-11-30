@@ -10,6 +10,10 @@
 
 namespace pkui
 {
+/* the print's size: the desktop panel prints its small legends larger than set, readable at the window's usual size;
+ * the MPC skin's pictures keep 1 */
+inline float printScale = 1.0f;
+
 namespace col
 {
 const juce::Colour panel{0xff17181a}, legend{0xffeceff1}, dim{0xff8e959b}, blue{0xff3aa6e6}, led{0xffff7a1a},

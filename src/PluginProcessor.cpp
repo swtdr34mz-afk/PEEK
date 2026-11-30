@@ -60,7 +60,40 @@ PeekProcessor::PeekProcessor()
     loadUserPatches();
     live = FACTORY[0];
     applyPatch(FACTORY[0]);
+    setupRemote();
 }
+
+/* the phone remote: the filter, the envelopes, the effects, arp / glide / unison, ANIMATE (held), PANIC and the
+ * patches (< >) */
+void PeekProcessor::setupRemote()
+{
+    using K = swtd::remote::Kind;
+    for (auto [id, label] : {std::pair{"freq", "Frequency"}, {"reso", "Resonance"}, {"drive", "Overdrive"}, {"postdrv", "Post Drive"},
+                             {"fenv1", "Env 1 Depth"}, {"flfo1", "LFO 1 Depth"}, {"keytrk", "Key Track"}, {"vca_gain", "VCA Gain"}})
+        remote.addParam(id, label, "FILTER");
+    for (auto [id, label] : {std::pair{"aenv_att", "A Attack"}, {"aenv_dec", "A Decay"}, {"aenv_sus", "A Sustain"}, {"aenv_rel", "A Release"},
+                             {"m1env_att", "M1 Attack"}, {"m1env_dec", "M1 Decay"}, {"m1env_sus", "M1 Sustain"}, {"m1env_rel", "M1 Release"}})
+        remote.addParam(id, label, "ENVELOPES");
+    for (auto [id, label] : {std::pair{"dist", "Distortion"}, {"ch_level", "Chorus"}, {"dl_level", "Delay"}, {"dl_fb", "Feedback"},
+                             {"rv_level", "Reverb"}, {"rv_time", "Rev Time"}, {"fx_wet", "FX Wet"}, {"patchlvl", "Volume"}})
+        remote.addParam(id, label, "FX");
+    remote.addParam("arp_on", "Arp", "PERFORM", K::toggle);
+    remote.addParam("arp_latch", "Latch", "PERFORM", K::toggle);
+    remote.addParam("glide_on", "Glide", "PERFORM", K::toggle);
+    remote.addParam("glide", "Glide Time", "PERFORM");
+    remote.addParam("unidet", "Detune", "PERFORM");
+    remote.addValue("animate", "Animate", "PERFORM", K::hold, [] { return 0.0f; },
+                    [this](float v) { command(C_HOLD, 0, v >= 0.5f ? 1 : 0); });
+    remote.addAction("panic", "Panic", "PERFORM", [this] { command(C_PANIC); }, K::pad);
+    remote.setPresetHooks([this](int d) {
+                              const int n = programCount();
+                              if (n > 0)
+                                  setCurrentProgram((juce::jlimit(0, n - 1, getCurrentProgram()) + d + n) % n);
+                          },
+                          [this] { return patchName(); });
+    remote.start();
+}
+
 
 int PeekProcessor::value(int p) const { return (int)std::lround(params[p]->convertFrom0to1(params[p]->getValue())); }
 void PeekProcessor::setValue(int p, int v)
@@ -186,6 +219,14 @@ bool PeekProcessor::patchFromXml(const juce::XmlElement &x, Patch &p)
     for (int i = 0; i < NPARAM; i++)
         p.v[i] = (int16_t)juce::jlimit(PARAM[i].lo, PARAM[i].hi, x.getIntAttribute(PARAM[i].id, PARAM[i].def));
     return true;
+}
+
+juce::MemoryBlock PeekProcessor::patchFileData(const Patch &p)
+{
+    juce::XmlElement xml("PEEKPATCH");
+    patchToXml(p, xml);
+    auto text = xml.toString();
+    return juce::MemoryBlock(text.toRawUTF8(), text.getNumBytesAsUTF8());
 }
 
 void PeekProcessor::loadUserPatches()
