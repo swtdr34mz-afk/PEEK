@@ -5,7 +5,7 @@ The newest first. To release a new version: raise the number in VERSION and put 
 downloads are built into it, and the website and the Discord post follow.
 
 ## 1.5.1
-- PIPAPO's final look: midnight blue with gold section bars, and the black knobs with the brushed aluminium caps are back.
+- PIPAPO's final look: midnight blue with gold section bars, brushed metal end cheeks, and the black knobs with the brushed aluminium caps are back.
 
 ## 1.5.0
 - PEEK is now called PIPAPO - with all the trimmings. Same synth, same sounds: your projects and patches load as before (your patches move along from Documents/PEEK to Documents/PIPAPO by themselves).

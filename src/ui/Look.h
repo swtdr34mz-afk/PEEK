@@ -2,8 +2,8 @@
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 /* PIPAPO's own look: a midnight-blue powder-coated steel panel, warm white legends, each section under a gold bar,
  * black rubber knobs with a brushed aluminium cap and white dots round them, navy rubber buttons (the menu's and the
- * ON buttons ivory and lit amber from behind), round amber jewel LEDs, an amber display on a dark brown glass, walnut
- * end cheeks (Midnight, the look Tom chose; setTheme() keeps the other looks tried for the snapshots). The fonts are embedded (Fira Sans,
+ * ON buttons ivory and lit amber from behind), round amber jewel LEDs, an amber display on a dark brown glass, brushed
+ * aluminium end cheeks (Midnight, the look Tom chose; setTheme() keeps the other looks tried for the snapshots). The fonts are embedded (Fira Sans,
  * Anonymous Pro: SIL OFL, fonts/). */
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -69,6 +69,8 @@ void drawLegend(juce::Graphics &, const juce::String &, juce::Rectangle<float>, 
 void drawPanelFace(juce::Graphics &, juce::Rectangle<float> r, float sc);
 void drawWear(juce::Graphics &, juce::Rectangle<float> r, float px, const std::vector<juce::Point<float>> &played);
 void drawWood(juce::Graphics &, juce::Rectangle<float> r, int seed);
+/* an end cheek of brushed aluminium (anodised dark), its edges bevelled, two screws (PIPAPO's since 1.5.1) */
+void drawMetalCheek(juce::Graphics &, juce::Rectangle<float> r, int seed);
 void drawTag(juce::Graphics &, juce::Rectangle<float> r);
 /* the small wave symbols beside the LEDs */
 enum class Sym { sine, tri, saw, square, rampDown, sh };

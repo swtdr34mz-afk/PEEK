@@ -1326,8 +1326,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     const float cheek = 38.0f;
     auto face = all.reduced(cheek, 0.0f);
     drawPanelFace(g, face, sc);
-    drawWood(g, all.withWidth(cheek), 3);
-    drawWood(g, all.withLeft((float)W - cheek), 4);
+    drawMetalCheek(g, all.withWidth(cheek), 3);
+    drawMetalCheek(g, all.withLeft((float)W - cheek), 4);
     for (float x : {cheek, (float)W - cheek}) {
         bool left = x < 100.0f;
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.6f), x, 0.0f, Colours::transparentBlack, x + (left ? 12.0f : -12.0f), 0.0f, false));

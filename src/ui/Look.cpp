@@ -493,6 +493,56 @@ void drawWood(juce::Graphics &g, juce::Rectangle<float> r, int seed)
     g.fillRect(r);
 }
 
+void drawMetalCheek(juce::Graphics &g, juce::Rectangle<float> r, int seed)
+{
+    using namespace juce;
+    Random rnd(seed);
+    /* the metal: a cool grey, lighter where the lamp (upper left) catches it */
+    ColourGradient base(Colour(0xff8c9096), r.getX(), r.getY(), Colour(0xff4a4e55), r.getX(), r.getBottom(), false);
+    base.addColour(0.18, Colour(0xffb4b8bd));
+    base.addColour(0.55, Colour(0xff767a80));
+    g.setGradientFill(base);
+    g.fillRect(r);
+    /* the brushing: fine lines along the cheek, each a little lighter or darker */
+    for (int i = 0; i < (int)(r.getWidth() * 3.0f); i++) {
+        float x = r.getX() + rnd.nextFloat() * r.getWidth();
+        float y0 = r.getY() + rnd.nextFloat() * r.getHeight() * 0.3f, y1 = y0 + r.getHeight() * (0.4f + 0.6f * rnd.nextFloat());
+        g.setColour((rnd.nextBool() ? Colours::white : Colours::black).withAlpha(0.03f + 0.06f * rnd.nextFloat()));
+        g.drawLine(x, y0, x + (rnd.nextFloat() - 0.5f) * 0.6f, jmin(y1, r.getBottom()), 0.5f + rnd.nextFloat() * 0.6f);
+    }
+    /* the light across it: a soft vertical sheen */
+    ColourGradient sheen(Colours::white.withAlpha(0.0f), r.getX(), 0.0f, Colours::white.withAlpha(0.0f), r.getRight(), 0.0f, false);
+    sheen.addColour(0.35, Colours::white.withAlpha(0.16f));
+    g.setGradientFill(sheen);
+    g.fillRect(r);
+    /* the bevelled edges */
+    g.setColour(Colours::white.withAlpha(0.35f));
+    g.fillRect(r.withWidth(1.2f));
+    g.setColour(Colours::black.withAlpha(0.45f));
+    g.fillRect(r.withLeft(r.getRight() - 1.4f));
+    g.setColour(Colours::white.withAlpha(0.22f));
+    g.fillRect(r.withHeight(1.0f));
+    g.setColour(Colours::black.withAlpha(0.4f));
+    g.fillRect(r.withTop(r.getBottom() - 1.2f));
+    /* two screws, near the top and the bottom, their slots at odd angles */
+    for (float fy : {0.06f, 0.94f}) {
+        const Point<float> c(r.getCentreX(), r.getY() + r.getHeight() * fy);
+        const float rr = jmin(7.0f, r.getWidth() * 0.2f);
+        g.setColour(Colours::black.withAlpha(0.45f));
+        g.fillEllipse(Rectangle<float>(rr * 2.3f, rr * 2.3f).withCentre(c.translated(0.6f, 1.0f)));
+        g.setGradientFill(ColourGradient(Colour(0xffe4e6e8), c.x - rr, c.y - rr, Colour(0xff5c6066), c.x + rr, c.y + rr, false));
+        g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 2.0f).withCentre(c));
+        g.setColour(Colours::black.withAlpha(0.5f));
+        g.drawEllipse(Rectangle<float>(rr * 2.0f, rr * 2.0f).withCentre(c), 0.7f);
+        const float a = rnd.nextFloat() * 3.14f;
+        auto d = Point<float>(std::cos(a), std::sin(a)) * rr * 0.8f;
+        g.setColour(Colour(0xff26292d));
+        g.drawLine(Line<float>(c - d, c + d), rr * 0.32f);
+        g.setColour(Colours::white.withAlpha(0.3f));
+        g.drawLine(Line<float>(c - d, c + d).withShortenedStart(0.5f), 0.5f);
+    }
+}
+
 void drawTag(juce::Graphics &g, juce::Rectangle<float> r)
 {
     const juce::Image &tag = get().tag;
