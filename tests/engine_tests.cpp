@@ -82,6 +82,33 @@ static double nonHarmonicDb(const std::vector<float> &x, double sr, double f0)
     return 10.0 * std::log10(non / harm + 1e-30);
 }
 
+/* BALANCE: left against right (dB, + = left louder) over single notes and triads, the effects off */
+static double balance(Patch p)
+{
+    p.v[P_CH_LEVEL] = 0; p.v[P_DL_LEVEL] = 0; p.v[P_RV_LEVEL] = 0;
+    Engine e;
+    e.prepare(48000.0);
+    e.setPatch(p);
+    std::vector<float> L(256), R(256);
+    double l = 0, r = 0;
+    auto run = [&](int f) {
+        for (int d = 0; d < f; d += 256) {
+            e.render(L.data(), R.data(), 256);
+            for (int i = 0; i < 256; i++) { l += (double)L[(size_t)i] * L[(size_t)i]; r += (double)R[(size_t)i] * R[(size_t)i]; }
+        }
+    };
+    const int notes[8] = {60, 62, 64, 65, 67, 69, 71, 72};
+    for (int n : notes) { e.noteOn(n, 0.8f); run(12000); e.noteOff(n); run(4800); }
+    for (int k = 0; k < 6; k++) {
+        int b = 48 + 2 * k;
+        e.noteOn(b, 0.8f); e.noteOn(b + 4, 0.8f); e.noteOn(b + 7, 0.8f);
+        run(24000);
+        e.noteOff(b); e.noteOff(b + 4); e.noteOff(b + 7);
+        run(4800);
+    }
+    return 10.0 * std::log10((l + 1e-12) / (r + 1e-12));
+}
+
 int main()
 {
     static Engine e;
@@ -411,6 +438,23 @@ int main()
         run(e, 48000 * 4);
         double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         std::printf("CPU, 16 voices HIGH: %.1f %% of a core\n", t / 4.0 * 100.0);
+    }
+    /* BALANCE: nothing leans to one side - every factory patch as it is and with SPREAD full up (the mono patches
+     * used to sit left, a chord in DIVERGE leaned left), and the Init Patch in each SPREAD MODE */
+    for (int k = 0; k < NFACTORY; k++) {
+        Patch p = FACTORY[k];
+        double b = balance(p);
+        CHECK(std::fabs(b) < 0.75, "balance: %s leans %+.2f dB (+ left)", p.name, b);
+        p.v[P_UNISPREAD] = 127;
+        b = balance(p);
+        CHECK(std::fabs(b) < 0.75, "balance: %s, SPREAD 127: %+.2f dB", p.name, b);
+    }
+    for (int m = 0; m < NSPREAD; m++) {
+        Patch p = FACTORY[NFACTORY - 1];
+        p.v[P_UNISPREAD] = 127;
+        p.v[P_SPREADMODE] = (int16_t)m;
+        double b = balance(p);
+        CHECK(std::fabs(b) < 0.5, "balance: Init Patch, spread mode %d: %+.2f dB", m, b);
     }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;

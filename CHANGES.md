@@ -4,7 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
-## 1.4.4
+## 1.4.5
+- Fix: sounds no longer lean to the left or wander from left to right with SPREAD up. In DIVERGE the first note now sits in the middle and the next ones spread to both sides; the mono modes sit in the middle; ALTERNATE swaps sides note by note. (Thanks MichealW WA for the report!)
+
 <!-- no-announce -->
 - An imported patch without a name is now called Imported Patch.
 
