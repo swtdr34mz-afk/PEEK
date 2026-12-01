@@ -1317,7 +1317,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.fillRect(Rectangle<float>(dst.getX(), dst.getBottom() + 3.0f, dst.getWidth(), 2.0f));
     }
     auto small = [&](Rectangle<float> r, const String &t, Justification j = Justification::centredLeft, float size = LS) {
-        g.setFont(font(Face::label, size <= LS ? jmin(13.0f, size * pkui::printScale) : size));   /* (the small print: larger) */
+        g.setFont(font(Face::label, size <= LS ? jmin(14.5f, size * pkui::printScale) : size));   /* (the small print: larger) */
         g.setColour(col::legend);
         /* (its box a little roomier, the text growing from where it starts) */
         auto rr = r.expanded(0.0f, 3.0f);
@@ -1349,16 +1349,16 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
 
     auto under = [&](float px, float py, const String &t, float d = KD) {
         auto c = at(px, py);
-        drawLegend(g, t, Rectangle<float>(c.x - 60.0f, c.y + d * 0.5f + 1.0f, 120.0f, 16.0f), LS + 1.5f);
+        drawLegend(g, t, Rectangle<float>(c.x - 60.0f, c.y + d * 0.5f + 1.0f, 120.0f, 16.0f), LS + 1.5f + 2.0f * (pkui::printScale - 1.0f));
     };
     auto underB = [&](float px, float py, const String &t) {
         auto c = at(px, py);
-        drawLegend(g, t, Rectangle<float>(c.x - 60.0f, c.y + 13.0f, 120.0f, 16.0f), LS + 1.5f);
+        drawLegend(g, t, Rectangle<float>(c.x - 60.0f, c.y + 13.0f, 120.0f, 16.0f), LS + 1.5f + 2.0f * (pkui::printScale - 1.0f));
     };
     /* a bracket under two or three controls with its word in the middle (PITCH, SOURCE, RANGE, TIME) */
     auto bracket = [&](float pxA, float pxB, float py, const String &t, bool hookB = true) {
         float y = Y(py), xa = X(pxA), xb = X(pxB);
-        auto f = font(Face::label, LS + 1.5f);
+        auto f = font(Face::label, LS + 1.5f + 2.0f * (pkui::printScale - 1.0f));
         float tw = textWidth(f, t);
         float cx = 0.5f * (xa + xb);
         g.setColour(col::legend);
@@ -1420,8 +1420,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     {
         const char *EN[4] = {"Attack", "Decay", "Sustain", "Release"};
         for (int i = 0; i < 4; i++) {
-            small(Rectangle<float>(X(592.4f + 40.7f * (float)i) - 40.0f, Y(290), 80.0f, 16.0f), EN[i], Justification::centred, LS + 1.5f);
-            small(Rectangle<float>(X(808.0f + 42.0f * (float)i) - 40.0f, Y(290), 80.0f, 16.0f), EN[i], Justification::centred, LS + 1.5f);
+            small(Rectangle<float>(X(592.4f + 40.7f * (float)i) - 40.0f, Y(290), 80.0f, 16.0f), EN[i], Justification::centred, LS + 1.5f + 2.0f * (pkui::printScale - 1.0f));
+            small(Rectangle<float>(X(808.0f + 42.0f * (float)i) - 40.0f, Y(290), 80.0f, 16.0f), EN[i], Justification::centred, LS + 1.5f + 2.0f * (pkui::printScale - 1.0f));
         }
         small(Rectangle<float>(X(765), Y(238) - 7.0f, 20.0f, 14.0f), "1");
         small(Rectangle<float>(X(765), Y(250) - 7.0f, 20.0f, 14.0f), "2");
@@ -1620,7 +1620,7 @@ struct PeekEditor::Shade : juce::Component {
 
 PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), panel(p)
 {
-    pkui::printScale = 1.2f;             /* (the desktop panel's small print: larger, readable at the window's usual size) */
+    pkui::printScale = 1.32f;            /* (the desktop panel's small print: larger, readable on a 1080p screen too) */
     addAndMakeVisible(panel);
     panel.setBounds(0, 0, PeekPanel::W, PeekPanel::H);
     shade = std::make_unique<Shade>(*this);   /* (the section zoom's veil, hidden until a section is shown large) */
