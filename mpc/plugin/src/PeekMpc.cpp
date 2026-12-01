@@ -207,7 +207,7 @@ private:
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo i;
-        i.name = "PEEK";
+        i.name = "PIPAPO";
         i.vendor = "swtdr34mz";
         i.uniqueId = MPC_FOURCC('P', 'e', 'e', 'k');
         i.version = 1000;

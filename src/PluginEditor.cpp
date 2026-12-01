@@ -292,7 +292,7 @@ public:
         }
         g.drawImage(cache[k], big, juce::RectanglePlacement::stretchToFit);
         if (text.isNotEmpty()) {
-            g.setColour(style == BtnStyle::pale ? juce::Colour(0xff2a2d31) : col::legend);
+            g.setColour(style == BtnStyle::pale ? juce::Colour(0xff2a2d31) : col::btnText);
             g.setFont(font(Face::title, 13.0f));
             g.drawText(text, r, juce::Justification::centred, false);
         }
@@ -427,10 +427,13 @@ public:
     {
         using namespace juce;
         auto r = getLocalBounds().toFloat();
-        g.setColour(Colour(0xff000000));
-        g.fillRoundedRectangle(r, 2.0f);
-        g.setColour(Colours::white.withAlpha(0.07f));
-        g.drawRoundedRectangle(r.reduced(0.5f), 2.0f, 1.0f);
+        /* a dark brown glass in a thin brass-coloured frame */
+        g.setColour(Colour(0xff8a6a40));
+        g.fillRoundedRectangle(r, 4.0f);
+        g.setGradientFill(ColourGradient(col::oledBg.brighter(0.25f), r.getX(), r.getY(), col::oledBg, r.getX(), r.getBottom(), false));
+        g.fillRoundedRectangle(r.reduced(2.0f), 3.0f);
+        g.setColour(Colours::white.withAlpha(0.06f));
+        g.fillRoundedRectangle(r.reduced(3.0f).withHeight(r.getHeight() * 0.35f), 2.5f);
         /* the Peak's OLED: a dot matrix, 5 x 7 glyphs (descenders two dots below), four lines of 11 dots */
         auto in = r.reduced(8.0f, 6.0f);
         const float d = in.getHeight() / 44.0f, lh = 11.0f * d;
@@ -632,7 +635,38 @@ Panel::PeekPanel(PeekProcessor &p) : proc(p)
     for (auto &x : SEC)
         sections.push_back({R(x.x0, x.y0, x.x1, x.y1), x.t, x.arrow});
     build();
+    if (ownLayout) {   /* the blocks to their places: the sections and every control in them */
+        auto mv = moves();
+        auto by = [&mv](juce::Point<float> c) {
+            for (auto &m : mv)
+                if (m.src.contains(c))
+                    return m.d;
+            return juce::Point<float>();
+        };
+        for (auto &s : sections)
+            s.r = s.r.translated(by(s.r.getCentre()).x, by(s.r.getCentre()).y);
+        for (auto *c : getChildren()) {
+            auto d = by(c->getBounds().toFloat().getCentre());
+            c->setTopLeftPosition(c->getPosition() + d.roundToInt());
+        }
+    }
     startTimerHz(30);
+}
+
+std::vector<Panel::Move> Panel::moves()
+{
+    /* in the original rows' coordinates: the block, and where it goes */
+    struct B { float x0, y0, x1, y1, dx, dy; };
+    static const B BL[] = {{48, 305, 958, 546, 0, -192},    /* OSCILLATORS .. REVERB: up */
+                           {47, 113, 461, 304, 497, 242},  /* MASTER, ANIMATE, PATCH, MENU: down, right */
+                           {461, 113, 511, 304, 33, 242},  /* ARP: down, after the envelopes */
+                           {511, 113, 958, 304, -464, 242}}; /* LFOs, GLIDE, ENVELOPES: down, left */
+    std::vector<Move> v;
+    for (auto &b : BL) {
+        auto src = R(b.x0, b.y0, b.x1, b.y1);
+        v.push_back({src, {X(b.x0 + b.dx) - X(b.x0), Y(b.y0 + b.dy) - Y(b.y0)}});
+    }
+    return v;
 }
 Panel::~PeekPanel()
 {
@@ -1299,16 +1333,16 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.6f), x, 0.0f, Colours::transparentBlack, x + (left ? 12.0f : -12.0f), 0.0f, false));
         g.fillRect(left ? Rectangle<float>(x, 0.0f, 12.0f, (float)H) : Rectangle<float>(x - 12.0f, 0.0f, 12.0f, (float)H));
     }
-    /* the top strip: the maker's tag left, PEEK right */
-    drawTag(g, R(50, 98, 135, 111));
+    /* the top strip: PIPAPO left, the maker's tag right */
+    drawTag(g, R(868, 99, 950, 110));
     {
         auto f = font(Face::logo, 60.0f);
         GlyphArrangement ga;
-        ga.addLineOfText(f, "PEEK", 0.0f, 0.0f);
+        ga.addLineOfText(f, "PIPAPO", 0.0f, 0.0f);
         Path p;
         ga.createPath(p);
         auto b = p.getBounds();
-        auto dst = R(890, 98.5f, 955, 110.5f);
+        auto dst = R(50, 98.0f, 140, 110.5f);
         p.applyTransform(AffineTransform::translation(-b.getX(), -b.getY()).scaled(dst.getWidth() / b.getWidth(), dst.getHeight() / b.getHeight())
                              .translated(dst.getX(), dst.getY()));
         g.setColour(col::legend);
@@ -1335,10 +1369,12 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     /* the sections */
     for (auto &s : sections)
         drawSection(g, s.r, s.title, s.arrow, zoomIcons);
+    /* their print, drawn where the controls were placed and moved with its block */
+    auto content = [&] {
     /* VCA GAIN's own box inside the mixer */
     {
         auto r = R(516, 306, 570, 377);
-        g.setColour(Colours::black.withAlpha(0.6f));
+        g.setColour(Colour(0xff5a4632).withAlpha(0.45f));
         g.drawRect(r.withTrimmedTop(4.0f), 1.4f);
         Path p;
         float x = r.getRight() - 16.0f, y = r.getY() + 9.0f;
@@ -1494,8 +1530,18 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     under(826, 500, "Time");
     underB(872, 528, "Type");
     under(930, 500, "Level");
+    };
+    if (ownLayout)
+        for (auto &m : moves()) {
+            Graphics::ScopedSaveState ss(g);
+            g.reduceClipRegion(m.src.translated(m.d.x, m.d.y).toNearestInt());
+            g.addTransform(AffineTransform::translation(m.d.x, m.d.y));
+            content();
+        }
+    else
+        content();
     /* the bottom strip */
-    small(R(52, 547, 300, 571), "NUMERICALLY CONTROLLED OSCILLATORS", Justification::centredLeft, 17.0f);
+    small(R(52, 547, 300, 571), "MIT ALLEM DRUM UND DRAN", Justification::centredLeft, 17.0f);
     /* the wear: gentle, round the knobs played most */
     drawWear(g, face, 1.0f / sc, {});
 }
@@ -1529,7 +1575,7 @@ void Panel::paint(juce::Graphics &g)
     bool sixteen = proc.apvts.getRawParameterValue("voices")->load() > 0.5f;
     g.setFont(font(Face::title, 18.0f));
     g.setColour(col::legend);
-    g.drawText(sixteen ? "SIXTEEN-VOICE POLYPHONIC SYNTHESISER" : "EIGHT-VOICE POLYPHONIC SYNTHESISER", R(700, 547, 955, 571),
+    g.drawText(sixteen ? "16 VOICES  -  WITH ALL THE TRIMMINGS" : "8 VOICES  -  WITH ALL THE TRIMMINGS", R(700, 547, 955, 571),
                juce::Justification::centredRight, false);
 }
 

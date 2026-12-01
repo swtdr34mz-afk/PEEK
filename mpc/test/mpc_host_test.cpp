@@ -246,7 +246,7 @@ int main(int argc, char **argv)
     check(!(p.e->flags & effFlagsHasEditor), "no editor (the MPC draws the skin)");
     std::printf("  %s by %s, %d parameters, %d programs\n", p.str(effGetEffectName).c_str(), p.str(effGetVendorString).c_str(),
                 p.e->numParams, p.e->numPrograms);
-    check(p.str(effGetEffectName) == "PEEK" && p.str(effGetVendorString) == "swtdr34mz", "names as in plugin.json");
+    check(p.str(effGetEffectName) == "PIPAPO" && p.str(effGetVendorString) == "swtdr34mz", "names as in plugin.json");
     check(p.e->numParams == 290, "290 parameters (their order permanent)");
 
     p.d(effSetSampleRate, 0, 0, nullptr, 44100.0f);

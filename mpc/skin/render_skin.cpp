@@ -551,7 +551,7 @@ Page screenPage(PeekPanel &panel, std::vector<Screen> &scr)
         Image img(Image::RGB, (int)o.getWidth(), (int)o.getHeight(), true);
         {
             Graphics g(img);
-            g.fillAll(Colours::black);
+            g.fillAll(col::oledBg);
             g.addTransform(AffineTransform::translation(-o.getX(), -o.getY()));
             String pn = String(s.index + 1) + "/" + String(s.count);
             pix(g, s.title.toUpperCase().substring(0, jmax(0, (cols * 6) / 7 - pn.length() - 1)), in.getX(), in.getY() + d, d, true);
@@ -618,12 +618,12 @@ Image background(PeekPanel &panel, const Page &pg)
     /* the bottom strip: PEEK, the page; the maker's tag */
     g.setColour(col::legend);
     g.setFont(font(Face::logo, 22.0f));
-    g.drawText("PEEK", Rectangle<float>(18.0f, 588.0f, 100.0f, 30.0f), Justification::centredLeft, false);
+    g.drawText("PIPAPO", Rectangle<float>(18.0f, 588.0f, 140.0f, 30.0f), Justification::centredLeft, false);
     g.setColour(col::blue);
-    g.fillRect(Rectangle<float>(18.0f, 616.0f, 62.0f, 2.0f));
+    g.fillRect(Rectangle<float>(18.0f, 616.0f, 92.0f, 2.0f));
     g.setColour(col::legend.withAlpha(0.75f));
     g.setFont(font(Face::title, 15.0f));
-    g.drawText(pg.name, Rectangle<float>(110.0f, 588.0f, 300.0f, 30.0f), Justification::centredLeft, false);
+    g.drawText(pg.name, Rectangle<float>(140.0f, 588.0f, 300.0f, 30.0f), Justification::centredLeft, false);
     drawTag(g, Rectangle<float>(1280.0f - 18.0f - 200.0f, 628.0f - 12.0f - 24.0f, 200.0f, 24.0f));
     return img;
 }
@@ -656,14 +656,14 @@ void paintCtl(Graphics &g, const Ctl &c, int v, int row = -1, bool lit = false)
     } else if (c.kind == Ctl::button) {
         drawButton(g, c.r.reduced(c.r.getWidth() * 0.02f, c.r.getHeight() * 0.077f), c.style, lit, false, false);
         if (c.text.isNotEmpty()) {
-            g.setColour(c.style == BtnStyle::pale ? Colour(0xff2a2d31) : col::legend);
+            g.setColour(c.style == BtnStyle::pale ? Colour(0xff2a2d31) : col::btnText);
             g.setFont(font(Face::title, c.r.getHeight() * 0.4f));
             g.drawText(c.text, c.r, Justification::centred, false);
         }
     } else if (c.kind == Ctl::leds) {
         drawLed(g, c.pts[(size_t)row].first, c.lw, lit ? 1.0f : 0.0f);
     } else if (c.kind == Ctl::value) {
-        g.setColour(Colours::black);
+        g.setColour(col::oledBg);
         g.fillRect(c.r);
         String t = valueText(c.id, v);
         int n = (int)((c.r.getWidth() + c.dot) / (6.0f * c.dot));
@@ -720,6 +720,7 @@ int main(int argc, char **argv)
     bool preview = argc > 2 && String(argv[2]) == "--preview";
 
     PeekProcessor proc;
+    PeekPanel::ownLayout = false;         /* (the pages cut the panel by the original rows' coordinates) */
     std::unique_ptr<AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(PeekPanel::W, PeekPanel::H);
     auto *panel = dynamic_cast<PeekPanel *>(ed->getChildComponent(0));

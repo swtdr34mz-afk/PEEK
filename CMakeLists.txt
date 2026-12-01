@@ -1,4 +1,4 @@
-# PEEK — the plugin (VST3, AU on the Mac) and the standalone app, with JUCE 8.
+# PIPAPO (until 1.4: PEEK) — the plugin (VST3, AU on the Mac) and the standalone app, with JUCE 8.
 #   cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release
 # JUCE comes from GitHub (or -DPEEK_JUCE_DIR=/path/to/JUCE).
 cmake_minimum_required(VERSION 3.22)
@@ -44,7 +44,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 juce_add_plugin(Peek
-    PRODUCT_NAME "PEEK"
+    PRODUCT_NAME "PIPAPO"
     COMPANY_NAME "swtdr34mz"
     BUNDLE_ID "com.swtdr34mz.peek"
     LV2URI "https://github.com/swtdr34mz-afk/PEEK"

@@ -1,6 +1,6 @@
 {
   "id": "peek",
-  "name": "PEEK",
+  "name": "PIPAPO",
   "author": "swtdr34mz",
   "repo": "swtdr34mz-afk/PEEK",
   "kind": "instrument",
@@ -8,6 +8,6 @@
   "summary": "A polysynth in the spirit of the Novation Peak: three oscillators per voice (sine, triangle, saw, pulse with shape, VSync, saw density, 60 wavetables), linear FM between them, ring mod and noise, a state-variable LP/BP/HP filter (12/24 dB) between a fattening overdrive and a bright post drive, three looping envelopes, four LFOs, animate, a 16-slot modulation matrix and a 4-slot FX matrix, arp with 33 rhythms, distortion, chorus, delay and reverb. 8 or 16 voices, ECO and HIGH quality. Unofficial and independent – not affiliated with Novation.",
   "style": "polysynth",
   "tags": ["hybrid", "polyphonic", "wavetable", "fm", "arpeggiator"],
-  "asset_pattern": "PEEK-*-mpc-armv7.zip",
+  "asset_pattern": "PIPAPO-*-mpc-armv7.zip",
   "screenshot": "https://raw.githubusercontent.com/swtdr34mz-afk/PEEK/v1.0.0/mpc/catalog/screenshot.png"
 }

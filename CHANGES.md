@@ -1,8 +1,13 @@
-# PEEK – changes
+# PIPAPO (until 1.4: PEEK) – changes
 
 The newest first. To release a new version: raise the number in VERSION and put its notes here under
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
+
+## 1.5.0
+- PEEK is now called PIPAPO - with all the trimmings. Same synth, same sounds: your projects and patches load as before (your patches move along from Documents/PEEK to Documents/PIPAPO by themselves).
+- A new look of its own: an olive-green panel with orange bars, black knobs, amber display and LEDs, and a new arrangement - the sound (oscillators, mixer, filter, effects) on top, envelopes and LFOs below, the display on the right.
+- When you update, delete the old PEEK plugin file (PEEK.vst3, on the Mac also PEEK.component), otherwise it shows up twice. On the MPC: delete the folder "swtdr34mz - VST - PEEK".
 
 ## 1.4.5
 - Fix: sounds no longer lean to the left or wander from left to right with SPREAD up. In DIVERGE the first note now sits in the middle and the next ones spread to both sides; the mono modes sit in the middle; ALTERNATE swaps sides note by note. (Thanks MichealW WA for the report!)

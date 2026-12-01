@@ -8,7 +8,12 @@ secs = [(X(float(a)), Y(float(b)), X(float(c)), Y(float(d)), t) for a, b, c, d, 
         re.findall(r'\{([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+), "([A-Z0-9 ]+)", (?:true|false)\}', src)]
 TITLE, M = 24, 3          # (a section's heading: its top 24 px; a margin of 3 px all round)
 bad = 0
-for line in sys.stdin:
+lines = sys.stdin.read().splitlines()
+dumped = [(float(a), float(b), float(c), float(d), " ".join(t)) for _, a, b, c, d, *t in
+          (l.split() for l in lines if l.startswith("S "))]
+if dumped:                                         # (the sections as the panel has them: PIPAPO's arrangement)
+    secs = dumped
+for line in lines:
     if not line.startswith("C "):
         continue
     f = line.split()
