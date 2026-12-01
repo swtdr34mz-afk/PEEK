@@ -68,7 +68,7 @@ jobs:
       - name: host test (the native build)
         run: |
           g++ -std=c++17 -O2 -Impc-sdk/framework mpc/test/mpc_host_test.cpp -ldl -o mpc_host_test
-          ./mpc_host_test "mpc/build/PIPAPO/build/native/peek.so"
+          ./mpc_host_test "mpc/build/PIPAPO/build/native/pipapo.so"
       - name: package
         run: |
           cd "mpc/build/PIPAPO/build"
