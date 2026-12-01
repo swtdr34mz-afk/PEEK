@@ -6,7 +6,7 @@ downloads are built into it, and the website and the Discord post follow.
 
 ## 1.5.0
 - PEEK is now called PIPAPO - with all the trimmings. Same synth, same sounds: your projects and patches load as before (your patches move along from Documents/PEEK to Documents/PIPAPO by themselves).
-- A new look of its own: a cream panel with oak cheeks, brown knobs, amber display and LEDs, and a new arrangement - the sound (oscillators, mixer, filter, effects) on top, envelopes and LFOs below, the display on the right.
+- A new look of its own: an olive-green panel with orange bars, black knobs, amber display and LEDs, and a new arrangement - the sound (oscillators, mixer, filter, effects) on top, envelopes and LFOs below, the display on the right.
 - When you update, delete the old PEEK plugin file (PEEK.vst3, on the Mac also PEEK.component), otherwise it shows up twice. On the MPC: delete the folder "swtdr34mz - VST - PEEK".
 
 ## 1.4.5

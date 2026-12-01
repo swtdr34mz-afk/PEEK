@@ -51,21 +51,21 @@ Look::Look()
 {
     using namespace juce;
     setColour(ResizableWindow::backgroundColourId, col::panel);
-    setColour(PopupMenu::backgroundColourId, Colour(0xfff4eee2));
+    setColour(PopupMenu::backgroundColourId, col::menuBg);
     setColour(PopupMenu::textColourId, col::legend);
     setColour(PopupMenu::highlightedBackgroundColourId, col::blue);
     setColour(PopupMenu::highlightedTextColourId, Colours::white);
     setColour(PopupMenu::headerTextColourId, col::dim);
-    setColour(AlertWindow::backgroundColourId, Colour(0xfff1eadb));
+    setColour(AlertWindow::backgroundColourId, col::menuBg);
     setColour(AlertWindow::textColourId, col::legend);
     setColour(AlertWindow::outlineColourId, col::blue);
-    setColour(TextEditor::backgroundColourId, Colour(0xfffffcf5));
+    setColour(TextEditor::backgroundColourId, col::menuBg.brighter(0.15f));
     setColour(TextEditor::textColourId, col::legend);
     setColour(TextEditor::outlineColourId, col::dim);
     setColour(TextEditor::focusedOutlineColourId, col::blue);
-    setColour(TextButton::buttonColourId, Colour(0xffd9cfbd));
-    setColour(TextButton::textColourOffId, col::legend);
-    setColour(TextButton::textColourOnId, col::legend);
+    setColour(TextButton::buttonColourId, col::rubberTop);
+    setColour(TextButton::textColourOffId, col::btnText);
+    setColour(TextButton::textColourOnId, col::btnText);
 }
 
 juce::Typeface::Ptr Look::getTypefaceForFont(const juce::Font &) { return get().t[0]; }
@@ -99,12 +99,17 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, bool bipolar, bool en
     }
     const float rs = R * 0.80f;
     /* its shadow on the cream: soft, to the lower right */
-    g.setGradientFill(ColourGradient(Colour(0xff3a2a1a).withAlpha(0.55f), c.x + rs * 0.12f, c.y + rs * 0.22f, Colour(0xff3a2a1a).withAlpha(0.0f),
+    g.setGradientFill(ColourGradient(col::shadow.withAlpha(0.55f), c.x + rs * 0.12f, c.y + rs * 0.22f, col::shadow.withAlpha(0.0f),
                                      c.x + rs * 0.12f, c.y + rs * 1.35f, true));
     g.fillEllipse(Rectangle<float>(rs * 2.5f, rs * 2.5f).withCentre(c.translated(rs * 0.12f, rs * 0.22f)));
     /* the skirt: fluted bakelite */
-    const float hue = rnd.nextFloat() * 0.012f, shade = 0.94f + rnd.nextFloat() * 0.1f;
-    auto body = [&](float v) { return Colour::fromHSV(0.065f + hue, 0.55f, jlimit(0.0f, 1.0f, v * shade), 1.0f); };
+    /* (the theme's knob colour is its mid tone, body(0.24f); each knob a hair lighter or darker) */
+    const float shade = 0.95f + rnd.nextFloat() * 0.1f;
+    const float kh = col::knob.getHue() + (rnd.nextFloat() - 0.5f) * 0.01f, ks = col::knob.getSaturation(), kv = col::knob.getBrightness();
+    auto body = [&](float v) {
+        float b = kv * (v / 0.24f) * shade;
+        return b <= 1.0f ? Colour::fromHSV(kh, ks, b, 1.0f) : Colour::fromHSV(kh, ks * jmax(0.0f, 2.0f - b), 1.0f, 1.0f);
+    };
     g.setColour(body(0.19f));
     g.fillEllipse(Rectangle<float>(rs * 2.0f, rs * 2.0f).withCentre(c));
     const int flutes = big ? 30 : 22;
@@ -131,7 +136,7 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, bool bipolar, bool en
     /* a grain of dust on some */
     if (rnd.nextFloat() < 0.35f) {
         auto p = c.getPointOnCircumference(rc * (0.3f + 0.6f * rnd.nextFloat()), rnd.nextFloat() * 6.28f);
-        g.setColour(Colour(0xffe9dcc4).withAlpha(0.35f + 0.25f * rnd.nextFloat()));
+        g.setColour(Colour(0xffd8d2c4).withAlpha(0.35f + 0.25f * rnd.nextFloat()));
         g.fillEllipse(Rectangle<float>(0.9f, 0.7f + 0.5f * rnd.nextFloat()).withCentre(p));
     }
 }
@@ -144,9 +149,9 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, boo
     const float ang = endless ? pos * MathConstants<float>::twoPi : -2.45f + pos * 4.9f;
     auto p0 = c.getPointOnCircumference(rc * 0.30f, ang), p1 = c.getPointOnCircumference(rc * 1.0f, ang);
     const float w = jmax(1.8f, d * 0.055f);
-    g.setColour(Colours::black.withAlpha(0.5f));
+    g.setColour((col::knobLine.getBrightness() > 0.5f ? Colours::black : Colours::white).withAlpha(0.35f));
     g.drawLine(Line<float>(p0, p1).withShortenedStart(-0.5f), w + 1.2f);
-    g.setColour(Colour(0xfff3e6cc));
+    g.setColour(col::knobLine);
     g.drawLine({p0, p1}, w);
 }
 
@@ -154,7 +159,7 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, boo
 void drawButton(juce::Graphics &g, juce::Rectangle<float> r, BtnStyle s, bool on, bool down, bool over)
 {
     using namespace juce;
-    g.setColour(Colour(0xff3a2a1a).withAlpha(0.45f));     /* its shadow on the cream */
+    g.setColour(col::shadow.withAlpha(0.45f));     /* its shadow on the panel */
     g.fillRoundedRectangle(r.translated(0.8f, 2.0f).expanded(0.8f), 4.0f);
     auto face = r.translated(0.0f, down ? 0.8f : 0.0f);
     if (s == BtnStyle::pale) {
@@ -166,16 +171,16 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, BtnStyle s, bool on
         } else
             g.setGradientFill(ColourGradient(Colour(0xfffbf6ea), face.getX(), face.getY(), Colour(0xffd9cfbb), face.getX(), face.getBottom(), false));
         g.fillRoundedRectangle(face, 4.0f);
-        g.setColour(Colour(0xff5a4632).withAlpha(0.55f));
+        g.setColour(col::edge.withAlpha(0.55f));
         g.drawRoundedRectangle(face, 4.0f, 1.0f);
         g.setColour(Colours::white.withAlpha(0.7f));
         g.drawLine(face.getX() + 3.0f, face.getY() + 1.2f, face.getRight() - 3.0f, face.getY() + 1.2f, 1.0f);
-    } else {                                              /* putty rubber */
-        g.setGradientFill(ColourGradient(Colour(0xffcdbfa6), face.getX(), face.getY(), Colour(0xffa8987e), face.getX(), face.getBottom(), false));
+    } else {                                              /* rubber */
+        g.setGradientFill(ColourGradient(col::rubberTop, face.getX(), face.getY(), col::rubberBot, face.getX(), face.getBottom(), false));
         g.fillRoundedRectangle(face, 4.0f);
-        g.setColour(Colours::white.withAlpha(0.35f));
+        g.setColour(Colours::white.withAlpha(0.2f));
         g.drawLine(face.getX() + 3.0f, face.getY() + 1.2f, face.getRight() - 3.0f, face.getY() + 1.2f, 1.0f);
-        g.setColour(Colour(0xff4a3a2a).withAlpha(0.7f));
+        g.setColour(col::edge.withAlpha(0.7f));
         g.drawRoundedRectangle(face, 4.0f, 1.0f);
     }
     if (over && !down) {
@@ -221,11 +226,11 @@ void drawSliderBack(juce::Graphics &g, juce::Rectangle<float> r)
         g.fillEllipse(Rectangle<float>(2.4f, 2.4f).withCentre({cx + 17.0f, y}));
     }
     auto slot = Rectangle<float>(6.0f, r.getHeight() - 4.0f).withCentre(r.getCentre());
-    g.setColour(Colours::white.withAlpha(0.45f));
+    g.setColour(col::coatHi.withAlpha(0.25f));
     g.fillRoundedRectangle(slot.expanded(2.0f).translated(0.6f, 0.8f), 3.5f);
-    g.setColour(Colour(0xff2a1d12));
+    g.setColour(col::edge);
     g.fillRoundedRectangle(slot.expanded(1.5f), 3.0f);
-    g.setColour(Colour(0xff4a3624));
+    g.setColour(col::edge.brighter(0.4f));
     g.fillRoundedRectangle(slot.withWidth(1.2f).translated(4.0f, 0.0f), 0.5f);
 }
 void drawSliderCap(juce::Graphics &g, juce::Rectangle<float> r, float pos)
@@ -234,11 +239,11 @@ void drawSliderCap(juce::Graphics &g, juce::Rectangle<float> r, float pos)
     float top = r.getY() + 8.0f, bot = r.getBottom() - 8.0f;
     float y = bot - (bot - top) * jlimit(0.0f, 1.0f, pos);
     auto cap = Rectangle<float>(30.0f, 20.0f).withCentre({r.getCentreX(), y});
-    g.setColour(Colour(0xff3a2a1a).withAlpha(0.5f));
+    g.setColour(col::shadow.withAlpha(0.5f));
     g.fillRoundedRectangle(cap.translated(1.2f, 4.0f).expanded(1.0f), 4.0f);
-    g.setGradientFill(ColourGradient(Colour(0xfffbf4e4), cap.getX(), cap.getY(), Colour(0xffcfc0a2), cap.getX(), cap.getBottom(), false));
+    g.setGradientFill(ColourGradient(col::knob.brighter(0.25f), cap.getX(), cap.getY(), col::knob.darker(0.25f), cap.getX(), cap.getBottom(), false));
     g.fillRoundedRectangle(cap, 4.0f);
-    g.setColour(Colour(0xff5a4632).withAlpha(0.6f));
+    g.setColour(col::edge.withAlpha(0.6f));
     g.drawRoundedRectangle(cap, 4.0f, 1.0f);
     g.setColour(col::blue);
     g.fillRect(cap.reduced(5.0f, 0.0f).withHeight(2.2f).withY(cap.getCentreY() - 1.1f));
@@ -258,9 +263,9 @@ void drawSection(juce::Graphics &g, juce::Rectangle<float> r, const juce::String
 {
     using namespace juce;
     /* a field a shade deeper than the panel, a fine brown line round it, rounded; the name on a terracotta tab */
-    g.setColour(Colour(0xff8a6a48).withAlpha(0.07f));
+    g.setColour(col::shadow.withAlpha(0.08f));
     g.fillRoundedRectangle(r.reduced(1.0f), 5.0f);
-    g.setColour(Colour(0xff5a4632).withAlpha(0.45f));
+    g.setColour(col::edge.withAlpha(0.45f));
     g.drawRoundedRectangle(r.reduced(1.0f), 5.0f, 1.1f);
     g.setColour(col::blue);
     g.fillRoundedRectangle(r.reduced(1.0f).withHeight(3.0f), 1.5f);
@@ -333,7 +338,7 @@ static juce::Image makeCoat(float sc)
             float dy = h[(size_t)(((y + 1) % T) * T + x)] - h[(size_t)(((y + T - 1) % T) * T + x)];
             float nx = -dx * k, ny = -dy * k, nl = std::sqrt(nx * nx + ny * ny + 1.0f);
             float v = (nx * lx + ny * ly + lz) / nl - lz + (rnd.nextFloat() - 0.5f) * 0.05f;
-            Colour c = v > 0.0f ? Colour(0xfffffaf0).withAlpha(soft * jmin(0.22f, v * 0.5f)) : Colour(0xff4a3622).withAlpha(soft * jmin(0.16f, -v * 0.32f));
+            Colour c = v > 0.0f ? col::coatHi.withAlpha(soft * jmin(col::coatHiA, v * 0.5f)) : col::coatLo.withAlpha(soft * jmin(col::coatLoA, -v * 0.8f));
             bd.setPixelColour(x, y, c);
         }
     return im;
@@ -349,7 +354,7 @@ void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
     for (int i = 0; i < (int)(r.getWidth() * r.getHeight() / 30000.0f); i++) {
         float x = r.getX() + rnd.nextFloat() * r.getWidth(), y = r.getY() + rnd.nextFloat() * r.getHeight();
         float s = 40.0f + rnd.nextFloat() * 180.0f;
-        Colour c = rnd.nextFloat() < 0.5f ? Colour(0xfff4ecda) : Colour(0xffd6c9b0);
+        Colour c = rnd.nextFloat() < 0.5f ? col::warm : col::cool;
         ColourGradient cg(c.withAlpha(0.08f), x, y, c.withAlpha(0.0f), x + s, y, true);
         g.setGradientFill(cg);
         g.fillEllipse(x - s, y - s, s * 2.0f, s * 2.0f);
@@ -368,12 +373,12 @@ void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
         g.fillRect(r);
     }
     /* the light across the sheet: a lamp above the upper left, its glow seen only there; darker toward the lower right */
-    g.setGradientFill(ColourGradient(Colour(0xffffffff).withAlpha(0.0f), r.getX(), r.getY(), Colour(0xff6a5030).withAlpha(0.14f), r.getRight(),
+    g.setGradientFill(ColourGradient(Colour(0x00ffffff), r.getX(), r.getY(), col::shadow.withAlpha(col::shadeA), r.getRight(),
                                      r.getBottom(), false));
     g.fillRect(r);
     {
         const float lx = r.getX() + r.getWidth() * 0.27f, ly = r.getY() + r.getHeight() * 0.18f;
-        ColourGradient lamp(Colour(0xfffffcf2).withAlpha(0.20f), lx, ly, Colour(0x00fffcf2), lx + r.getWidth() * 0.22f, ly, true);
+        ColourGradient lamp(col::glow.withAlpha(col::lampA), lx, ly, col::glow.withAlpha(0.0f), lx + r.getWidth() * 0.22f, ly, true);
         g.setGradientFill(lamp);
         g.fillEllipse(lx - r.getWidth() * 0.22f, ly - r.getWidth() * 0.12f, r.getWidth() * 0.44f, r.getWidth() * 0.24f);
     }
@@ -393,14 +398,14 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
     for (auto c : played) {
         float rr = 30.0f + rnd.nextFloat() * 8.0f;
         ColourGradient cg(Colours::white.withAlpha(0.0f), c.x, c.y, Colours::white.withAlpha(0.0f), c.x + rr * 1.6f, c.y, true);
-        cg.addColour(0.62, Colour(0xff6a5030).withAlpha(0.03f + 0.02f * rnd.nextFloat()));
+        cg.addColour(0.62, col::coatHi.withAlpha(0.02f + 0.02f * rnd.nextFloat()));
         g.setGradientFill(cg);
         g.fillEllipse(Rectangle<float>(rr * 3.2f, rr * 3.2f).withCentre(c));
         for (int k = 0; k < 26; k++) {
             float a0 = rnd.nextFloat() * 6.283f, len = 0.3f + rnd.nextFloat() * 1.1f, rad = rr * (0.85f + rnd.nextFloat() * 0.6f);
             Path p;
             p.addCentredArc(c.x, c.y, rad, rad, 0.0f, a0, a0 + len, true);
-            g.setColour(Colour(0xff6a5030).withAlpha(0.04f + 0.05f * rnd.nextFloat()));
+            g.setColour(col::coatHi.withAlpha(0.04f + 0.05f * rnd.nextFloat()));
             g.strokePath(p, PathStrokeType(px));
         }
     }
@@ -411,11 +416,11 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
         Graphics::ScopedSaveState s(g);
         g.addTransform(AffineTransform::rotation(ang, c.x, c.y));
         float a = 0.025f + 0.04f * rnd.nextFloat();
-        g.setGradientFill(ColourGradient(Colour(0xff7a6a55).withAlpha(a), c.x, c.y, Colour(0xff7a6a55).withAlpha(0.0f), c.x + w * 0.5f, c.y, true));
+        g.setGradientFill(ColourGradient(col::legend.interpolatedWith(col::panel, 0.5f).withAlpha(a), c.x, c.y, col::legend.interpolatedWith(col::panel, 0.5f).withAlpha(0.0f), c.x + w * 0.5f, c.y, true));
         g.fillEllipse(c.x - w * 0.5f, c.y - h * 0.5f, w, h);
         for (int k = 0; k < 10; k++) {
             float yy = c.y + (rnd.nextFloat() - 0.5f) * h * 0.8f, xx = c.x + (rnd.nextFloat() - 0.5f) * w * 0.6f;
-            g.setColour(Colour(0xff6a5a45).withAlpha(a * 0.9f));
+            g.setColour(col::legend.interpolatedWith(col::panel, 0.5f).withAlpha(a * 0.9f));
             g.drawLine(xx - w * 0.2f, yy, xx + w * 0.2f, yy, px);
         }
     }
@@ -430,9 +435,9 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
         p.quadraticTo((a + b) * 0.5f + Point<float>(rnd.nextFloat() - 0.5f, rnd.nextFloat() - 0.5f) * len * 0.15f, b);
         float w = px * (1.0f + rnd.nextFloat() * 0.6f);
         PathStrokeType st(w, PathStrokeType::curved, PathStrokeType::rounded);
-        g.setColour(Colour(0xff4a3622).withAlpha(0.10f));
+        g.setColour(col::coatLo.withAlpha(0.18f));
         g.strokePath(p, st, AffineTransform::translation(w * 0.7f, w * 0.7f));
-        g.setColour(Colour(0xfffffaf0).withAlpha(len > 50.0f ? 0.06f + 0.05f * rnd.nextFloat() : 0.10f + 0.12f * rnd.nextFloat()));
+        g.setColour(col::coatHi.withAlpha(len > 50.0f ? 0.06f + 0.05f * rnd.nextFloat() : 0.10f + 0.12f * rnd.nextFloat()));
         g.strokePath(p, st);
     }
     /* a few chips at the edges, bare steel with a dark lip */
@@ -471,9 +476,9 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
 void drawWood(juce::Graphics &g, juce::Rectangle<float> r, int seed)
 {
     using namespace juce;
-    ColourGradient base(Colour(0xffa0703e), r.getX(), 0.0f, Colour(0xff8a5d30), r.getRight(), 0.0f, false);
-    base.addColour(0.35, Colour(0xffc99a5e));
-    base.addColour(0.7, Colour(0xffb5844c));
+    ColourGradient base(col::woodA, r.getX(), 0.0f, col::woodD, r.getRight(), 0.0f, false);
+    base.addColour(0.35, col::woodB);
+    base.addColour(0.7, col::woodC);
     g.setGradientFill(base);
     g.fillRect(r);
     Random rnd(seed);
@@ -485,8 +490,8 @@ void drawWood(juce::Graphics &g, juce::Rectangle<float> r, int seed)
         for (float y = r.getY(); y <= r.getBottom(); y += 12.0f)
             p.lineTo(x0 + amp * std::sin(y * f + ph) + 1.2f * std::sin(y * f * 3.7f + ph * 2.0f), y);
         bool dark = rnd.nextFloat() < 0.7f;
-        g.setColour(dark ? Colour(0xff5a3412).withAlpha(0.16f + 0.2f * rnd.nextFloat())
-                         : Colour(0xffe8c08a).withAlpha(0.12f + 0.14f * rnd.nextFloat()));
+        g.setColour(dark ? col::grainDark.withAlpha(0.16f + 0.2f * rnd.nextFloat())
+                         : col::grainLight.withAlpha(0.10f + 0.12f * rnd.nextFloat()));
         g.strokePath(p, PathStrokeType(0.5f + rnd.nextFloat() * 1.6f));
     }
     g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.10f), r.getX(), 0.0f, Colours::transparentWhite, r.getX() + r.getWidth() * 0.3f, 0.0f, false));
@@ -550,6 +555,64 @@ void drawSym(juce::Graphics &g, Sym s, juce::Rectangle<float> r, float thick)
     }
     g.setColour(col::legend);
     g.strokePath(p, PathStrokeType(thick, PathStrokeType::mitered, PathStrokeType::square));
+}
+
+/* ------------------------------------------------------------------------------- the themes --- */
+const char *themeName(int t)
+{
+    static const char *const N[NTHEME] = {"Petrol", "Aluminium", "Midnight", "Olive"};
+    return N[juce::jlimit(0, NTHEME - 1, t)];
+}
+
+void setTheme(int t)
+{
+    using juce::Colour;
+    using namespace col;
+    const Colour walnut[4] = {Colour(0xff4a2412), Colour(0xff7a3e1f), Colour(0xff653319), Colour(0xff3c1d0f)};
+    auto wood = [](const Colour *w) { woodA = w[0]; woodB = w[1]; woodC = w[2]; woodD = w[3]; };
+    wood(walnut);
+    grainDark = Colour(0xff200d05);
+    grainLight = Colour(0xffa86a40);
+    led = Colour(0xffffa21a);
+    oledBg = Colour(0xff160d07);
+    oled = Colour(0xffffb43c);
+    oledDim = Colour(0xff8a5a26);
+    glow = Colour(0xfffffcf2);
+    coatHi = Colour(0xffffffff);
+    coatLo = Colour(0xff000000);
+    switch (juce::jlimit(0, NTHEME - 1, t)) {
+    case 0:   /* deep petrol, cream print, mustard bars, cream knobs with a dark line */
+        panel = Colour(0xff1d4b52); legend = Colour(0xfff1e8d6); dim = Colour(0xff9fb8b8); blue = Colour(0xffe8a33a);
+        knob = Colour(0xffe6d9bd); knobLine = Colour(0xff2a2620); rubberTop = Colour(0xff2f646b); rubberBot = Colour(0xff183b40);
+        btnText = legend; edge = Colour(0xff0c1f22); shadow = Colour(0xff041012); warm = Colour(0xff25585f); cool = Colour(0xff153a40);
+        menuBg = Colour(0xff163b40); coatHiA = 0.10f; coatLoA = 0.40f; lampA = 0.10f; shadeA = 0.28f;
+        break;
+    case 1: { /* light aluminium grey, black print, signal red bars, black knobs with a white line, light oak */
+        panel = Colour(0xffc9cccd); legend = Colour(0xff1b1c1e); dim = Colour(0xff5d6164); blue = Colour(0xffd8382b);
+        knob = Colour(0xff2a2b2d); knobLine = Colour(0xfff4f4f2); rubberTop = Colour(0xffe9ebec); rubberBot = Colour(0xffb7bbbe);
+        btnText = legend; edge = Colour(0xff3a3d40); shadow = Colour(0xff1a1c1e); warm = Colour(0xffd3d5d6); cool = Colour(0xffbfc3c5);
+        menuBg = Colour(0xffe4e6e7); coatHiA = 0.22f; coatLoA = 0.14f; lampA = 0.22f; shadeA = 0.14f;
+        const Colour oak[4] = {Colour(0xffa0703e), Colour(0xffc99a5e), Colour(0xffb5844c), Colour(0xff8a5d30)};
+        wood(oak);
+        grainDark = Colour(0xff5a3412);
+        grainLight = Colour(0xffe8c08a);
+        break;
+    }
+    case 2:   /* midnight blue, warm white print, gold bars, black knobs with a gold line */
+        panel = Colour(0xff1e263d); legend = Colour(0xffece7da); dim = Colour(0xff98a0b4); blue = Colour(0xffdcae3c);
+        knob = Colour(0xff1c1c20); knobLine = Colour(0xffdcae3c); rubberTop = Colour(0xff2e3854); rubberBot = Colour(0xff171d2e);
+        btnText = legend; edge = Colour(0xff0b0f1a); shadow = Colour(0xff05070d); warm = Colour(0xff252e48); cool = Colour(0xff161d30);
+        menuBg = Colour(0xff1a2136); coatHiA = 0.09f; coatLoA = 0.42f; lampA = 0.09f; shadeA = 0.28f;
+        break;
+    default:  /* olive drab, cream print, orange bars, black knobs with a white line */
+        panel = Colour(0xff565c40); legend = Colour(0xfff1ecd8); dim = Colour(0xffb7b99c); blue = Colour(0xffe8702a);
+        knob = Colour(0xff222220); knobLine = Colour(0xfff1ecd8); rubberTop = Colour(0xff6b7151); rubberBot = Colour(0xff3d422c);
+        btnText = legend; edge = Colour(0xff1f2214); shadow = Colour(0xff10120a); warm = Colour(0xff626849); cool = Colour(0xff484d33);
+        menuBg = Colour(0xff40452f); coatHiA = 0.12f; coatLoA = 0.38f; lampA = 0.10f; shadeA = 0.25f;
+        break;
+    }
+    if (store != nullptr)
+        store->coat.clear();   /* (the coat's tile has the theme's colours in it) */
 }
 
 } // namespace pkui

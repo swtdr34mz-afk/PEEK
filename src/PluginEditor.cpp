@@ -292,7 +292,7 @@ public:
         }
         g.drawImage(cache[k], big, juce::RectanglePlacement::stretchToFit);
         if (text.isNotEmpty()) {
-            g.setColour(style == BtnStyle::pale ? juce::Colour(0xff2a2d31) : col::legend);
+            g.setColour(style == BtnStyle::pale ? juce::Colour(0xff2a2d31) : col::btnText);
             g.setFont(font(Face::title, 13.0f));
             g.drawText(text, r, juce::Justification::centred, false);
         }

@@ -50,6 +50,8 @@ int main(int argc, char **argv)
         proc.setStateInformation(st.getData(), (int)st.getSize());
         std::printf("processed: peak %.3f, state %d bytes\n", peak, (int)st.getSize());
     }
+    if (auto *t = std::getenv("PEEK_THEME"))     /* (a look: its index) */
+        pkui::setTheme(juce::String(t).getIntValue());
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(PeekPanel::W, PeekPanel::H);
     if (auto *w = std::getenv("PEEK_W")) {       /* (a window of this width, e.g. a laptop's) */

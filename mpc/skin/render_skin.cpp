@@ -656,7 +656,7 @@ void paintCtl(Graphics &g, const Ctl &c, int v, int row = -1, bool lit = false)
     } else if (c.kind == Ctl::button) {
         drawButton(g, c.r.reduced(c.r.getWidth() * 0.02f, c.r.getHeight() * 0.077f), c.style, lit, false, false);
         if (c.text.isNotEmpty()) {
-            g.setColour(c.style == BtnStyle::pale ? Colour(0xff2a2d31) : col::legend);
+            g.setColour(c.style == BtnStyle::pale ? Colour(0xff2a2d31) : col::btnText);
             g.setFont(font(Face::title, c.r.getHeight() * 0.4f));
             g.drawText(c.text, c.r, Justification::centred, false);
         }

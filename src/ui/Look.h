@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
-/* PIPAPO's own look, light and warm: a cream powder-coated steel panel, dark brown legends, each section under a
- * terracotta bar, chocolate-brown bakelite knobs with an ivory line and brown dots round them, putty-coloured rubber
- * buttons (the menu's and the ON buttons ivory and lit amber from behind), round amber jewel LEDs, ivory slider caps
- * in brown slots, an amber display on a dark brown glass, light oak end cheeks. The fonts are embedded (Fira Sans,
+/* PIPAPO's own look: an olive-drab powder-coated steel panel, cream legends, each section under an orange bar, black
+ * bakelite knobs with a cream line, olive rubber buttons (the menu's and the ON buttons ivory and lit amber from
+ * behind), round amber jewel LEDs, black slider caps, an amber display on a dark brown glass, walnut end cheeks
+ * (Olive, the look Tom chose; setTheme() keeps the other looks tried for the snapshots). The fonts are embedded (Fira Sans,
  * Anonymous Pro: SIL OFL, fonts/). */
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -17,10 +17,19 @@ inline float printScale = 1.0f;
 
 namespace col
 {
-/* (blue: the sections' accent, now terracotta; the name kept so the code reads as before) */
-const juce::Colour panel{0xffe8e0cf}, legend{0xff2e2620}, dim{0xff7d7064}, blue{0xffc4572f}, led{0xffffa21a},
+/* the colours of the theme in use (setTheme): blue is the sections' accent (the name kept from the first look) */
+inline juce::Colour panel{0xff565c40}, legend{0xfff1ecd8}, dim{0xffb7b99c}, blue{0xffe8702a}, led{0xffffa21a},
     oledBg{0xff160d07}, oled{0xffffb43c}, oledDim{0xff8a5a26};
-}
+inline juce::Colour knob{0xff222220}, knobLine{0xfff1ecd8}, rubberTop{0xff6b7151}, rubberBot{0xff3d422c}, btnText{0xfff1ecd8},
+    edge{0xff1f2214}, shadow{0xff10120a}, coatHi{0xffffffff}, coatLo{0xff000000}, warm{0xff626849}, cool{0xff484d33},
+    woodA{0xff4a2412}, woodB{0xff7a3e1f}, woodC{0xff653319}, woodD{0xff3c1d0f}, grainDark{0xff200d05}, grainLight{0xffa86a40},
+    menuBg{0xff40452f}, glow{0xfffffcf2};
+inline float coatHiA = 0.12f, coatLoA = 0.38f, lampA = 0.10f, shadeA = 0.25f;
+} // namespace col
+/* the looks to choose from (the window's own; PEEK_THEME for the snapshots): 0 petrol, 1 aluminium, 2 midnight, 3 olive (the one in use) */
+void setTheme(int t);
+const char *themeName(int t);
+constexpr int NTHEME = 4;
 
 enum class Face { label, title, logo, mono };
 
