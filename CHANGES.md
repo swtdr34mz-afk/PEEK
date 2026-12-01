@@ -4,6 +4,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.4.4
+<!-- no-announce -->
+- An imported patch without a name is now called Imported Patch.
+
 ## 1.4.3
 - Larger print on the panel: the knob legends and the small print are easier to read, also on a 1080p screen.
 
