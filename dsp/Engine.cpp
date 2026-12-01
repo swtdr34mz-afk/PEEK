@@ -357,13 +357,23 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, int uni, bool le
             p = v.uniDet;
         else if (sm == SP_NOTEVAL)
             p = clampf(((float)note - 60.0f) / 36.0f, -1.0f, 1.0f);
+        else if (monoMode)
+            p = 0.0f;                                 /* one voice: the middle (it used to sit a little left) */
         else if (sm == SP_DIVERGE2) {
             static const float RR[8] = {-1.0f, 0.43f, -0.14f, 0.71f, -0.71f, 0.14f, -0.43f, 1.0f};
             p = RR[(d2++) & 7];
+        } else if (sm == SP_ALTERNATE) {
+            p = (alt++ & 1) ? 1.0f : -1.0f;           /* note by note, left and right in turn */
         } else {
-            int idx = (int)(&v - V);
-            float w = sm == SP_ALTERNATE ? 1.0f : 0.35f + 0.65f * (float)((idx >> 1) + 1) / (float)(nVoices / 2);
-            p = (idx & 1) ? w : -w;
+            /* DIVERGE: from the centre out, by how many notes already sound - a single note in the middle, a chord
+             * spread evenly to both sides (it used to follow the voice's number: the first voice left, a chord
+             * leaning left and wandering across as the voices rotated) */
+            int k = 0;
+            for (int j = 0; j < nVoices; j++)
+                if (&V[j] != &v && V[j].active && V[j].gate)
+                    k++;
+            float w = std::min(1.0f, 0.35f + 0.65f * (float)((k + 1) >> 1) / (float)std::max(1, nVoices / 2));
+            p = k == 0 ? 0.0f : (k & 1) ? w : -w;
         }
         v.pan = p;
     }

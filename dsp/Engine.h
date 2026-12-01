@@ -132,7 +132,7 @@ private:
     int8_t keys[NKEYS];
     float keyVel[NKEYS];
     int nKeys = 0;
-    int lastNote = 60, monoNote = -1, rr = 0, d2 = 0;
+    int lastNote = 60, monoNote = -1, rr = 0, d2 = 0, alt = 0;
     bool anyHeld = false;
     float lastPitch = 60.0f;
     /* the clock and the arp */
