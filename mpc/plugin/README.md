@@ -1,6 +1,6 @@
-# PEEK for the MPC
+# PIPAPO for the MPC
 
-The PEEK synth as a plugin for Akai MPC standalone hardware: the same engine as the PEEK VST3, built with Akai's
+The PIPAPO synth (until 1.4: PEEK) as a plugin for Akai MPC standalone hardware: the same engine as the PIPAPO VST3, built with Akai's
 MPC Plugin SDK. A polysynth in the spirit of the Novation Peak: three oscillators per voice (sine, triangle, saw,
 pulse with shape, VSync, saw density, 60 wavetables), linear FM, ring mod, noise, the state-variable filter (LP, BP,
 HP; 12 or 24 dB) between overdrive and post drive, three looping envelopes, four LFOs, ANIMATE, a 16-slot
@@ -12,10 +12,10 @@ Unofficial: not made, endorsed or supported by Novation or Focusrite.
 
 1. MPC OS **3.10.1 oder neuer**. Auf der MPC: **Preferences → Enhancements (Beta) → Enable Enhancements** und
    **External Plugin Support** einschalten.
-2. Den Ordner **`swtdr34mz - VST - PEEK`** (aus dem Download `PEEK-MPC.zip`) auf einen USB-Stick, eine SD-Karte
+2. Den Ordner **`swtdr34mz - VST - PIPAPO`** (aus dem Download `PIPAPO-MPC.zip`) auf einen USB-Stick, eine SD-Karte
    oder das interne Laufwerk der MPC kopieren, in einen Ordner namens **`VST2 Plugins`** ganz oben auf dem Laufwerk:
-   `VST2 Plugins/swtdr34mz - VST - PEEK/`.
-3. Die MPC neu starten. PEEK steht dann im Plugin-Browser unter **External Plugins** (als Plugin-Programm laden).
+   `VST2 Plugins/swtdr34mz - VST - PIPAPO/`.
+3. Die MPC neu starten. PIPAPO steht dann im Plugin-Browser unter **External Plugins** (als Plugin-Programm laden).
 
 Die MPC XL, Live III (64 Bit) und die 32-Bit-Geräte (X, X SE, Live, Live II, One, One+, Key 61, Key 37) nehmen
 denselben Ordner; jedes Gerät lädt seine eigene Datei darin.

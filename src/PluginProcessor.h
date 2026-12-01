@@ -25,7 +25,7 @@ public:
 
     juce::AudioProcessorEditor *createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "PEEK"; }
+    const juce::String getName() const override { return "PIPAPO"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
@@ -67,7 +67,7 @@ public:
     juce::String patchCategory() const;
     void setPatchName(const juce::String &);
 
-    /* the user's patches (SAVE): files in Documents/PEEK/Patches, after the factory ones */
+    /* the user's patches (SAVE): files in Documents/PIPAPO/Patches (until 1.4: Documents/PEEK), after the factory ones */
     std::vector<pk::Patch> userPatches;
     static juce::File patchFolder();
     /* a patch as its file's bytes (a .peek: what SAVE writes) */
@@ -121,7 +121,7 @@ private:
 
 public:
     /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
-    swtd::remote::Remote remote{"PEEK", juce::Colour(0xffff5ac8), this};
+    swtd::remote::Remote remote{"PIPAPO", juce::Colour(0xffc4572f), this};
 
 private:
     void setupRemote();

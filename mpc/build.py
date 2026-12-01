@@ -22,7 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-NAME = "PEEK"
+NAME = "PIPAPO"
 ENGINE = ["dsp/Engine.cpp", "dsp/Engine.h", "dsp/Params.cpp", "dsp/Params.h", "dsp/Presets.cpp", "dsp/Presets.h",
           "dsp/Dsp.h", "dsp/Fx.h", "dsp/Wavetables.cpp", "dsp/Wavetables.h", "dsp/Blep.cpp"]
 

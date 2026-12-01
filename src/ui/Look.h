@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
-/* The look of a Peak: a matt black steel panel, white legends, each section under a thin sky-blue bar, black rubber
- * knobs with a brushed aluminium cap and a black line, white dots around them, black rubber buttons (the menu's and the
- * ON buttons pale and lit from behind), orange pill LEDs, long black slider caps, a white OLED, walnut end cheeks. The
- * fonts are embedded (Fira Sans, Anonymous Pro: SIL OFL, fonts/). */
+/* PIPAPO's own look, light and warm: a cream powder-coated steel panel, dark brown legends, each section under a
+ * terracotta bar, chocolate-brown bakelite knobs with an ivory line and brown dots round them, putty-coloured rubber
+ * buttons (the menu's and the ON buttons ivory and lit amber from behind), round amber jewel LEDs, ivory slider caps
+ * in brown slots, an amber display on a dark brown glass, light oak end cheeks. The fonts are embedded (Fira Sans,
+ * Anonymous Pro: SIL OFL, fonts/). */
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <vector>
@@ -16,8 +17,9 @@ inline float printScale = 1.0f;
 
 namespace col
 {
-const juce::Colour panel{0xff17181a}, legend{0xffeceff1}, dim{0xff8e959b}, blue{0xff3aa6e6}, led{0xffff7a1a},
-    oledBg{0xff020304}, oled{0xffd4e7fb}, oledDim{0xff6a7580};
+/* (blue: the sections' accent, now terracotta; the name kept so the code reads as before) */
+const juce::Colour panel{0xffe8e0cf}, legend{0xff2e2620}, dim{0xff7d7064}, blue{0xffc4572f}, led{0xffffa21a},
+    oledBg{0xff160d07}, oled{0xffffb43c}, oledDim{0xff8a5a26};
 }
 
 enum class Face { label, title, logo, mono };

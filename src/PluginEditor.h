@@ -72,6 +72,13 @@ public:
     };
     std::vector<Section> sections;
     bool zoomIcons = true;               /* (the magnifiers on the names; off for the MPC skin's pictures) */
+    /* PIPAPO's own arrangement: the sound row (oscillators, mixer, filter, effects) on top, the envelopes and LFOs
+     * under it on the left, the arp, then master, patch and the menu with the display on the right. The controls are
+     * placed in the original rows' coordinates and moved block by block (moves()); off for the MPC skin, whose pages
+     * cut the panel by those coordinates */
+    static inline bool ownLayout = true;
+    struct Move { juce::Rectangle<float> src; juce::Point<float> d; };
+    static std::vector<Move> moves();
     std::function<void(int)> onSection;
     int tabAt(juce::Point<float>) const;
     void setZoom(juce::Rectangle<float> r);   /* the section shown large (empty: none): drawn sharp at its size */
@@ -128,7 +135,7 @@ private:
         void timerCallback() override { ed.animate(); }
     } anim{*this};
     /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
-    swtd::Tips tips { this, "peek", kTips };
-    swtd::HelpButton help { "peek" };
+    swtd::Tips tips { this, "pipapo", kTips };
+    swtd::HelpButton help { "pipapo" };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeekEditor)
 };

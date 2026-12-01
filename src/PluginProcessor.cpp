@@ -199,7 +199,11 @@ void PeekProcessor::initialise()
 
 juce::File PeekProcessor::patchFolder()
 {
-    return pdlg::docsOrAppData().getChildFile("PEEK").getChildFile("Patches");
+    /* Documents/PIPAPO (until 1.4 Documents/PEEK: its patches come along once, the old folder left as it was) */
+    auto base = pdlg::docsOrAppData(), now = base.getChildFile("PIPAPO"), old = base.getChildFile("PEEK");
+    if (!now.isDirectory() && old.isDirectory())
+        old.copyDirectoryTo(now);
+    return now.getChildFile("Patches");
 }
 
 void PeekProcessor::patchToXml(const Patch &p, juce::XmlElement &x)

@@ -1,41 +1,43 @@
-# PEEK
+# PIPAPO
 
-An 8-voice (or 16-voice) polysynth in the manner of the **Novation Peak**, as a **VST3** for Windows and the Mac, an
+*(until version 1.4 called PEEK)*
+
+An 8-voice (or 16-voice) polysynth in the spirit of the **Novation Peak**, as a **VST3** for Windows and the Mac, an
 **AU** for the Mac, a **standalone app** and a plugin for **Akai MPC** hardware. By **swtdr34mz**. Its sound is its
 own, built from the Peak's architecture: three oscillators per voice, the state-variable filter between two drives,
 the distortion after the VCAs, and the Peak's effects and modulation matrix.
 
 Unofficial: not made, endorsed or supported by Novation or Focusrite. The wavetables and the factory patches are
-PEEK's own.
+PIPAPO's own.
 
 ## Download
 
 [Actions](https://github.com/swtdr34mz-afk/PEEK/actions) → the newest green run → **Artifacts** at the bottom:
-`PEEK-Windows`, `PEEK-macOS` or `PEEK-MPC` (a GitHub sign-in is needed for artifacts).
+`PIPAPO-Windows`, `PIPAPO-macOS` or `PIPAPO-MPC` (a GitHub sign-in is needed for artifacts).
 
 ## Installieren (kurz auf Deutsch)
 
 **Windows (Cubase):**
 1. Zip entpacken.
-2. Den Ordner `PEEK.vst3` nach `C:\Program Files\Common Files\VST3\` kopieren.
-3. Cubase starten (oder *Studio → VST-PlugIn-Manager → Aktualisieren*). PEEK steht unter den Instrumenten,
+2. Den Ordner `PIPAPO.vst3` nach `C:\Program Files\Common Files\VST3\` kopieren.
+3. Cubase starten (oder *Studio → VST-PlugIn-Manager → Aktualisieren*). PIPAPO steht unter den Instrumenten,
    Hersteller swtdr34mz.
-4. `PEEK.exe` ist die Standalone-App. Audio- und MIDI-Gerät stellt man unter *Options* ein.
+4. `PIPAPO.exe` ist die Standalone-App. Audio- und MIDI-Gerät stellt man unter *Options* ein.
 
 Windows SmartScreen kann beim ersten Start der App warnen (sie ist nicht signiert): *Weitere Informationen →
 Trotzdem ausführen*.
 
-**Mac (Ableton, Logic, ...):** Am besten die `.tar.gz` nehmen (Doppelklick entpackt sie). `PEEK.vst3` nach
-`~/Library/Audio/Plug-Ins/VST3/`, `PEEK.component` nach `~/Library/Audio/Plug-Ins/Components/`. Dann einmal im
+**Mac (Ableton, Logic, ...):** Am besten die `.tar.gz` nehmen (Doppelklick entpackt sie). `PIPAPO.vst3` nach
+`~/Library/Audio/Plug-Ins/VST3/`, `PIPAPO.component` nach `~/Library/Audio/Plug-Ins/Components/`. Dann einmal im
 Terminal:
 ```
-xattr -cr ~/Library/Audio/Plug-Ins/VST3/PEEK.vst3 ~/Library/Audio/Plug-Ins/Components/PEEK.component
+xattr -cr ~/Library/Audio/Plug-Ins/VST3/PIPAPO.vst3 ~/Library/Audio/Plug-Ins/Components/PIPAPO.component
 ```
 Die Plugins laufen auf Apple Silicon und Intel-Macs (eine Datei für beide).
 
 **MPC:** siehe [mpc/plugin/README.md](mpc/plugin/README.md).
 
-**Linux (Bitwig, Reaper, Ardour, ...):** Die `.tar.gz` entpacken. `PEEK.vst3` nach `~/.vst3/` kopieren, `PEEK.lv2` nach `~/.lv2/`. Die App `PEEK` startet auch ohne DAW. 64 Bit, gebaut auf Ubuntu 22.04.
+**Linux (Bitwig, Reaper, Ardour, ...):** Die `.tar.gz` entpacken. `PIPAPO.vst3` nach `~/.vst3/` kopieren, `PIPAPO.lv2` nach `~/.lv2/`. Die App `PIPAPO` startet auch ohne DAW. 64 Bit, gebaut auf Ubuntu 22.04.
 
 ## What it has
 
@@ -60,7 +62,7 @@ Die Plugins laufen auf Apple Silicon und Intel-Macs (eine Datei für beide).
 - **ARP**: up, down, up-down 1 and 2, played, random, chord, chord 2; 33 rhythms, 1 to 6 octaves, swing, gate,
   chance, key latch, key sync.
 - **HOST SYNC**: the clock, synced LFOs and the delay follow the DAW's tempo and position.
-- 32 factory patches; SAVE keeps your own (Documents/PEEK/Patches).
+- 32 factory patches; SAVE keeps your own (Documents/PIPAPO/Patches; the old Documents/PEEK folder comes along once).
 - **QUALITY** (Settings menu): HIGH runs the voices at 4x the sample rate, ECO at 2x (less CPU).
 
 ## The panel

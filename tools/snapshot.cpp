@@ -69,11 +69,15 @@ int main(int argc, char **argv)
             if (auto *lv = dynamic_cast<PeekPanel::Live *>(k))
                 lv->poll();
     if (std::getenv("PEEK_DUMP"))                 /* (every control's bounds, for the layout check) */
-        if (auto *panel = ed->getChildComponent(0))
+        if (auto *panel = ed->getChildComponent(0)) {
+            if (auto *pp = dynamic_cast<PeekPanel *>(panel))   /* (the sections where they are: PIPAPO's own arrangement) */
+                for (auto &sc : pp->sections)
+                    std::printf("S %.1f %.1f %.1f %.1f %s\n", sc.r.getX(), sc.r.getY(), sc.r.getRight(), sc.r.getBottom(), sc.title.toRawUTF8());
             for (auto *k : panel->getChildren()) {
                 auto b = k->getBounds();
                 std::printf("C %d %d %d %d %s\n", b.getX(), b.getY(), b.getRight(), b.getBottom(), typeid(*k).name());
             }
+        }
     if (std::getenv("PEEK_RCLICK")) {             /* (a right click and a right drag on every control: no value changes) */
         if (auto *panel = ed->getChildComponent(0)) {
             juce::MemoryBlock before, after;
