@@ -7,6 +7,7 @@ downloads are built into it, and the website and the Discord post follow.
 ## 1.4.5
 - Fix: sounds no longer lean to the left or wander from left to right with SPREAD up. In DIVERGE the first note now sits in the middle and the next ones spread to both sides; the mono modes sit in the middle; ALTERNATE swaps sides note by note. (Thanks MichealW WA for the report!)
 
+## 1.4.4
 <!-- no-announce -->
 - An imported patch without a name is now called Imported Patch.
 
@@ -16,6 +17,7 @@ downloads are built into it, and the website and the Discord post follow.
 ## 1.4.2
 Smoother filter: turning the cutoff no longer steps. The cutoff knob's 256 steps (half a semitone each) now glide into one another, and modulation of the cutoff from the mod matrix moves smoothly too - no stair-step sound when you sweep the filter, also with high resonance. (Also in the MPC version.)
 
+## 1.4.1
 <!-- no-announce -->
 Fix: the phone remote connects at once - a phone browser's spare connections no longer hold it up, so no more scanning the QR code twice. The PHONE panel now says that Windows and the phone each ask once about network access.
 
