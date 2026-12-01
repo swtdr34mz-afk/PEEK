@@ -59,7 +59,7 @@ inline bool decode(const uint8_t *b, int n, Patch &p)
     while (len > 0 && name[len - 1] == ' ')
         len--;
     name[len] = 0;
-    std::snprintf(p.name, NAME_LEN, "%s", len > 0 ? name : "Peak Patch");
+    std::snprintf(p.name, NAME_LEN, "%s", len > 0 ? name : "Imported Patch");
 
     /* VOICE, GLIDE */
     set(p, P_MODE, r.u(0x20));

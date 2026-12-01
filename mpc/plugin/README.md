@@ -1,7 +1,7 @@
 # PEEK for the MPC
 
 The PEEK synth as a plugin for Akai MPC standalone hardware: the same engine as the PEEK VST3, built with Akai's
-MPC Plugin SDK. A polysynth in the manner of the Novation Peak: three oscillators per voice (sine, triangle, saw,
+MPC Plugin SDK. A polysynth in the spirit of the Novation Peak: three oscillators per voice (sine, triangle, saw,
 pulse with shape, VSync, saw density, 60 wavetables), linear FM, ring mod, noise, the state-variable filter (LP, BP,
 HP; 12 or 24 dB) between overdrive and post drive, three looping envelopes, four LFOs, ANIMATE, a 16-slot
 modulation matrix, the arp, distortion, chorus, delay and reverb, 8 or 16 voices, and the 32 factory patches.
