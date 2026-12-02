@@ -66,6 +66,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: shared code is the same as in swtd-common
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/swtdr34mz-afk/swtd-common/main/SwtdHelp.h -o /tmp/SwtdHelp.h
+          cmp -s /tmp/SwtdHelp.h src/SwtdHelp.h || { echo "::error file=src/SwtdHelp.h::differs from swtd-common - change it there, then copy it over (tools/sync.sh)"; exit 1; }
       - name: build
         run: cmake -S tests -B build-tests -DCMAKE_BUILD_TYPE=Release && cmake --build build-tests --parallel 4
       - name: run
