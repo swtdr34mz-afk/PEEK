@@ -54,6 +54,7 @@ public:
     bool animateOn(int k) const { return anim[k] || animHeld[k]; }
     bool animateHolding() const { return animHold; }
     void allOff();
+    int keyDown(int note) const { return note >= 0 && note < 128 ? keyCount[note] : 0; }
     void panic();
     /* the host's transport: playing, its position (quarters), its tempo; sync: follow it (else the patch's clock) */
     void host(bool playing, double ppq, double bpm, bool sync);
@@ -170,5 +171,6 @@ private:
     void envGate(Env &e, int base, const Voice &v, bool legato);
     int unisonN() const { return UNISON_VOICES[pt.v[P_UNISON]]; }
     bool mono() const { return pt.v[P_MODE] <= VM_MONO2; }
+    unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
 };
 } // namespace pk

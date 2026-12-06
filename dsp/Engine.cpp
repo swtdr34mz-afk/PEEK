@@ -120,8 +120,25 @@ void Engine::setVoices(int n)
 }
 
 /* ------------------------------------------------------------------- notes --- */
-void Engine::noteOn(int note, float vel) { keyEvent(note, clampf(vel, 0.0f, 1.0f), true); }
-void Engine::noteOff(int note) { keyEvent(note, 0.0f, false); }
+void Engine::noteOn(int note, float vel)
+{
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] < 255)
+        keyCount[note]++;
+    keyEvent(note, clampf(vel, 0.0f, 1.0f), true);
+}
+void Engine::noteOff(int note)
+{
+    /* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off):
+       the key counted twice, the old note-off does not cut the new note */
+    if (note >= 0 && note < 128) {
+        if (keyCount[note] > 1) {
+            keyCount[note]--;
+            return;
+        }
+        keyCount[note] = 0;
+    }
+    keyEvent(note, 0.0f, false);
+}
 
 void Engine::keyEvent(int note, float vel, bool down)
 {
@@ -470,6 +487,8 @@ void Engine::animateHold(bool on)
 
 void Engine::allOff()
 {
+    for (auto &k : keyCount)
+        k = 0;
     nKeys = 0;
     anyHeld = false;
     arpN = 0;
