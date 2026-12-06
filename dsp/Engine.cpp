@@ -145,6 +145,8 @@ void Engine::keyEvent(int note, float vel, bool down)
     anyHeld = nKeys > 0;
     if (pt.v[P_ARP_ON]) {
         bool latch = pt.v[P_ARP_LATCH] != 0;
+        if (!down)
+            stopNote(note);                              /* (a voice the key started before the patch switched the arp on) */
         if (down) {
             if (latch && !wasHeld) {                 /* (latched: a new chord after all were let go starts anew) */
                 arpN = 0;
@@ -184,8 +186,10 @@ void Engine::keyEvent(int note, float vel, bool down)
     if (down) {
         playNote(note, note, vel, mono() && wasHeld);
     } else if (mono()) {
-        if (note != monoNote)
-            return;                                      /* (a key held under the one sounding: nothing to do) */
+        if (note != monoNote) {
+            stopNote(note);                              /* (a poly voice from the patch before, if any) */
+            return;                                      /* (a key held under the one sounding: nothing else to do) */
+        }
         if (nKeys > 0) {                                 /* the last note held sounds again (legato) */
             int n = keys[nKeys - 1];
             playNote(n, n, keyVel[nKeys - 1], true);
@@ -193,6 +197,10 @@ void Engine::keyEvent(int note, float vel, bool down)
             stopNote(note);
     } else
         stopNote(note);
+    if (!down && nKeys == 0) {                           /* the last key up: the arp's notes of the patch before end too */
+        arpAllOff();
+        stopNote(K_ARP);
+    }
 }
 
 int Engine::findVoice(int note)

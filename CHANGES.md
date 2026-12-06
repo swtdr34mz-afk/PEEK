@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: no more hanging notes when you change the program while holding keys (e.g. to a program with the arpeggiator or unison on, or back). Letting go of the keys now always ends the notes.
 
 ## 1.5.4
 - The value knob next to the display now follows the mouse like the other knobs: dragging up/down about 250 px covers the selected value's whole range (e.g. Spread), Shift for fine steps – no more endless dragging.
