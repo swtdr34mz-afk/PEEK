@@ -172,5 +172,7 @@ private:
     int unisonN() const { return UNISON_VOICES[pt.v[P_UNISON]]; }
     bool mono() const { return pt.v[P_MODE] <= VM_MONO2; }
     unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
+    unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */
+    unsigned keyClock = 0;
 };
 } // namespace pk
