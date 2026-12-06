@@ -103,11 +103,14 @@ public:
         float dy = startY - e.position.y;
         bool fine = e.mods.isShiftDown();
         if (endless) {
-            float st = fine ? 16.0f : 8.0f;
+            /* like the other knobs: up/down over about 250 px covers the value's whole range (a few px a step for
+             * big ranges, more for small ones), Shift = fine. The pointer turns with the mouse, not with the steps */
+            int sp = span ? juce::jmax(1, span()) : 31;
+            float st = juce::jlimit(1.0f, 18.0f, 250.0f / (float)sp) * (fine ? 4.0f : 1.0f);
             int n = (int)((dy - acc) / st);
             if (n != 0) {
                 acc += (float)n * st;
-                turned += (float)n;
+                turned += (float)n * st / 8.0f;
                 onTurn(n);
                 repaint();
             }
@@ -174,6 +177,9 @@ private:
     Target target;
     std::function<void(juce::RangedAudioParameter *)> onTouch;
     std::function<void(int)> onTurn;
+public:
+    std::function<int()> span;           /* (endless: how many steps the value now turned has, for the drag) */
+private:
     bool endless = false, bipolar = false, bodyBipolar = false, big = false, popup = false;
     float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, turned = 0.0f, bodyScale = 0.0f;
     juce::Image body;
@@ -930,6 +936,26 @@ void Panel::valueStep(int d)
     e.set(juce::jlimit(e.lo, e.hi, e.get() + d));
 }
 
+int Panel::valueSpan()
+{
+    if (showingTouch()) {
+        if (shownGlobal) {
+            if (auto *ip = dynamic_cast<juce::AudioParameterInt *>(shownGlobal))
+                return ip->getRange().getLength();
+            return 100;
+        }
+        if (shown >= 0)
+            if (auto *q = dynamic_cast<juce::AudioParameterInt *>(proc.param(shown)))
+                return q->getRange().getLength();
+        return 127;
+    }
+    auto pg = page();
+    if (row < 0 || row >= (int)pg.rows.size())
+        return 31;
+    auto &e = pg.rows[(size_t)row];
+    return e.hi - e.lo;
+}
+
 void Panel::rowMenu(int r, juce::Rectangle<int> screen)
 {
     auto pg = page();
@@ -1138,6 +1164,7 @@ void Panel::build()
         o->setBounds(R(226, 196, 372, 260).toNearestInt());
         oledView = o;
         auto *k = add<Knob>([this](int d) { valueStep(d); });
+        k->span = [this] { return valueSpan(); };
         place(k, 427, 224, 70, 70);
         button(285, 274, BtnStyle::pale, [this] { pageStep(-1); }, [] { return false; }, 56, 24);
         button(320, 274, BtnStyle::pale, [this] { pageStep(1); }, [] { return false; }, 56, 24);

@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- The value knob next to the display now follows the mouse like the other knobs: dragging up/down about 250 px covers the selected value's whole range (e.g. Spread), Shift for fine steps – no more endless dragging.
+
 ## 1.5.3
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)
 

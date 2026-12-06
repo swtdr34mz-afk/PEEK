@@ -48,6 +48,7 @@ public:
     void openMenu(Menu m);
     void pageStep(int d);
     void valueStep(int d);
+    int valueSpan();
     void rowMenu(int r, juce::Rectangle<int> screen);
     void patchMenu(juce::Rectangle<int> screen);
     void saveDialog();
