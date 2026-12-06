@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 1.5.4
 - The value knob next to the display now follows the mouse like the other knobs: dragging up/down about 250 px covers the selected value's whole range (e.g. Spread), Shift for fine steps – no more endless dragging.
 
 ## 1.5.3
