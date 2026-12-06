@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.5.9
 - Fix: no more clicks when you turn the chorus, delay or reverb level up from zero or down to zero (turning the reverb off clicked hard): the levels glide over 10 ms now.
 - Tests: a click test (wave, each effect in and out, chorus type, distortion, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
 
