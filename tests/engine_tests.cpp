@@ -502,6 +502,82 @@ int main()
             CHECK(a <= b, "patch %d -> %d while keys are held: %d voices still sound (%d without the change)", k, (k + 1) % N, a, b);
         }
     }
+#define PSET(p_, k_, v_) (p_).v[k_] = (int16_t)(v_)
+#define ESET(e_, k_, v_) (e_).setParam(k_, v_)
+#define NON(n_) e.noteOn(n_, 0.9f)
+#define FACTI(i) FACTORY[i]
+
+    /* crackle and NaN check (as pluginval does): every parameter at random, programs and automation; a NaN fails */
+    {
+        uint32_t seed = 0x1234567u;
+        auto rnd = [&seed](int lo, int hi) { seed = seed * 1664525u + 1013904223u; return lo + (int)((seed >> 8) % (uint32_t)(hi - lo + 1)); };
+        int nanAt = -1;
+        std::vector<float> L(64), R(64);
+        for (int it = 0; it < 120; it++) {
+            Engine e;
+            e.prepare(48000.0);
+            Patch p = FACTI(it % NFACTORY);
+            if (it >= 30)
+                for (int k = 0; k < NPARAM; k++) PSET(p, k, rnd(PARAM[k].lo, PARAM[k].hi));
+            e.setPatch(p);
+            NON(48); NON(55); NON(60); NON(64);
+            for (int b = 0; b < 48000 / 64; b++) {
+                if (b > 100 && (b % 4) == 0) { int k = rnd(0, NPARAM - 1); ESET(e, k, rnd(PARAM[k].lo, PARAM[k].hi)); }
+                e.render(L.data(), R.data(), 64);
+                for (int i = 0; i < 64; i++)
+                    if ((!std::isfinite(L[i]) || !std::isfinite(R[i])) && nanAt < 0) nanAt = it;
+            }
+        }
+        CHECK(nanAt < 0, "fuzz: NaN or infinity (run %d)", nanAt);
+    }
+    /* clicks: a switch while a chord sounds (a wave, the effect on/off, its type, a cutoff jump). Measured as the
+       hiss of the change (the 2nd difference's energy in 1.3 ms windows) in its first 15 ms against the sound's
+       usual (the brighter of before and after: a glide from one to the other is no click) - a click is a burst */
+    {
+        struct Ev { const char *what; int p, from, to; };
+        const Ev evs[] = {{"WAVE", P_OSC1 + OSC_WAVE, 0, 2}, {"FX ON", P_CH_LEVEL, 0, 110}, {"FX OFF", P_CH_LEVEL, 110, 0},
+                          {"FX TYPE", P_CH_TYPE, 0, 2}, {"CUTOFF jump", P_FREQ, 255, 120},
+                          {"DELAY ON", P_DL_LEVEL, 0, 110}, {"DELAY OFF", P_DL_LEVEL, 110, 0}, {"REVERB ON", P_RV_LEVEL, 0, 110},
+                          {"REVERB OFF", P_RV_LEVEL, 110, 0}, {"DIST", P_DIST, 0, 110}};
+        float worst = 0.0f;
+        const char *worstWhat = "";
+        for (const auto &ev : evs) {
+            Engine e;
+            e.prepare(48000.0);
+            Patch p = FACTI(0);
+            if (ev.p == P_CH_TYPE) PSET(p, P_CH_LEVEL, 1);
+            if (ev.p == P_CH_LEVEL || ev.p == P_CH_TYPE) { PSET(p, P_CH_LEVEL, 110); PSET(p, P_CH_TYPE, 1); }
+            if (ev.p == P_CH_TYPE) PSET(p, P_CH_TYPE, ev.from);
+            PSET(p, ev.p, ev.from);
+            e.setPatch(p);
+            NON(48); NON(55); NON(60);
+            std::vector<float> L(48000), R(48000);
+            const int W = 64;
+            auto hf = [&](int w) { double s = 0; for (int i = w * W + 2; i < (w + 1) * W; i++) { float a = L[i] - 2 * L[i - 1] + L[i - 2], b = R[i] - 2 * R[i - 1] + R[i - 2]; s += a * a + b * b; } return s; };
+            e.render(L.data(), R.data(), 24000);
+            e.render(L.data(), R.data(), 1777);    /* (off the half second: not where an echo of the first notes lands) */
+            std::vector<double> before;
+            for (int w = 0; w < 1777 / W; w++) before.push_back(hf(w));
+            std::nth_element(before.begin(), before.begin() + before.size() / 2, before.end());
+            ESET(e, ev.p, ev.to);
+            e.render(L.data(), R.data(), 4800);
+            double burst = 0;
+            for (int w = 0; w < 720 / W + 1; w++) burst = std::max(burst, hf(w));
+            std::vector<double> later;
+            for (int w = 1440 / W; w < 3840 / W; w++) later.push_back(hf(w));
+            std::nth_element(later.begin(), later.begin() + later.size() / 2, later.end());
+            double usual = std::max(later[later.size() / 2], before[before.size() / 2]) + 1e-9;
+            float ratio = (float)(burst / usual);
+            std::printf("  click %-12s %.1f x\n", ev.what, ratio);
+            if (ratio > worst) { worst = ratio; worstWhat = ev.what; }
+        }
+        std::printf("  clicks: worst %s %.1f x the sound's usual hiss\n", worstWhat, worst);
+        CHECK(worst < 20.0f, "a click: %s, %.1f x the sound's usual hiss", worstWhat, worst);
+    }
+#undef PSET
+#undef ESET
+#undef NON
+#undef FACTI
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

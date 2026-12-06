@@ -79,6 +79,7 @@ public:
     void prepare(float sampleRate)
     {
         sr = sampleRate;
+        chK = 1.0f - std::exp(-1.0f / (0.010f * sr));
         const float k = sr / 44100.0f;
         chL.init((int)(0.06f * sr));
         chR.init((int)(0.06f * sr));
@@ -222,12 +223,16 @@ private:
     Line chL, chR;
     float chPh = 0.0f, chPh2 = 0.0f, chFbL = 0.0f, chFbR = 0.0f;
     float chLpL = 0, chLpR = 0, chHpL = 0, chHpR = 0;
+    float chG = 0.0f, chK = 0.002f, rvG = 0.0f, dlG = 0.0f;                         /* the level, glided; its step (set from the rate) */
     void chorus(float il, float ir, float &ol, float &orr)
     {
         const FxSet &s = want;
-        if (s.chLevel <= 0.0001f && std::fabs(chFbL) + std::fabs(chFbR) < 1e-7f) {
+        chG += (s.chLevel - chG) * chK;                    /* the level glides (10 ms): a jump, on or off, is no click */
+        if (s.chLevel <= 0.0001f && chG <= 0.0001f && std::fabs(chFbL) + std::fabs(chFbR) < 1e-7f) {
             chL.push(il);
             chR.push(ir);
+            chLpL = chLpR = chHpL = chHpR = 0.0f;            /* (out: it comes back from silence, not from where it was) */
+            chG = 0.0f;
             ol = orr = 0.0f;
             return;
         }
@@ -277,7 +282,7 @@ private:
         chLpR += klp * (wr - chLpR);
         chHpL += khp * (chLpL - chHpL);
         chHpR += khp * (chLpR - chHpR);
-        float g = s.chLevel * 1.4f;
+        float g = chG * 1.4f;
         ol = (chLpL - chHpL) * g;
         orr = (chLpR - chHpR) * g;
     }
@@ -297,7 +302,9 @@ private:
             dlTimeNow = target;
         float tau = 0.0008f + 1.6f * (1.0f - s.dlSlew) * (1.0f - s.dlSlew);
         dlTimeNow += (target - dlTimeNow) * (1.0f - std::exp(-1.0f / (tau * sr)));
-        if (s.dlLevel <= 0.0001f && std::fabs(dlOut[0]) + std::fabs(dlOut[1]) < 1e-6f) {
+        dlG += (s.dlLevel - dlG) * chK;                    /* the level glides (10 ms) */
+        if (s.dlLevel <= 0.0001f && dlG <= 0.0001f && std::fabs(dlOut[0]) + std::fabs(dlOut[1]) < 1e-6f) {
+            dlG = 0.0f;
             dlL.push(0.0f);
             dlR.push(0.0f);
             ol = orr = 0.0f;
@@ -344,7 +351,7 @@ private:
             b = st[1][3];
         }
         float mid = 0.5f * (a + b), side = 0.5f * (a - b) * s.dlWidth;
-        float g = s.dlLevel;
+        float g = dlG;
         ol = (mid + side) * g;
         orr = (mid - side) * g;
     }
@@ -360,7 +367,9 @@ private:
         const FxSet &s = want;
         float in = 0.5f * (il + ir);
         pre.push(in);
-        if (s.rvLevel <= 0.0001f && rvTail < 1e-6f) {
+        rvG += (s.rvLevel - rvG) * chK;                    /* the level glides (10 ms) */
+        if (s.rvLevel <= 0.0001f && rvG <= 0.0001f && rvTail < 1e-6f) {
+            rvG = 0.0f;
             ol = orr = 0.0f;
             return;
         }
@@ -427,7 +436,7 @@ private:
         rvOutLp[1] += olp * (yr - rvOutLp[1]);
         rvOutHp[0] += ohp * (rvOutLp[0] - rvOutHp[0]);
         rvOutHp[1] += ohp * (rvOutLp[1] - rvOutHp[1]);
-        float g = s.rvLevel * 0.9f;
+        float g = rvG * 0.9f;
         ol = (rvOutLp[0] - rvOutHp[0]) * g;
         orr = (rvOutLp[1] - rvOutHp[1]) * g;
         for (auto &f : fdnOut)
