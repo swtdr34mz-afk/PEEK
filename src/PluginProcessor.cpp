@@ -22,7 +22,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PeekProcessor::createLayout(
         {P_GLIDE_ON, P_AENV, "voice", "Glide / Voice"},        {P_AENV, P_LFO1, "env", "Envelopes / Animate"},
         {P_LFO1, P_ARP_ON, "lfo", "LFOs"},                     {P_ARP_ON, P_DIST, "arp", "Arp / Clock"},
         {P_DIST, P_MOD1, "fx", "Effects"},                     {P_MOD1, P_MOD_END, "mod", "Mod Matrix"},
-        {P_FXMOD1, P_FXMOD_END, "fxmod", "FX Mod Matrix"}};
+        {P_FXMOD1, P_FXMOD_END, "fxmod", "FX Mod Matrix"}, {P_VCM, NPARAM, "vcm", "VCM"}};
     for (auto &g : GROUPS) {
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>(g.id, g.name, " | ");
         for (int p = g.from; p < g.to; p++) {
