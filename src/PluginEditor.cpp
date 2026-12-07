@@ -764,7 +764,7 @@ std::vector<Panel::Page> Panel::pages(Menu m) const
         break;
     }
     case M_OSC:
-        page("OSC COMN 1", {pe(P_DIVERGE, "Diverge"), pe(P_DRIFT, "Drift"), pe(P_NOISE_LPF, "NoiseLPF")});
+        page("OSC COMN 1", {pe(P_DIVERGE, "Diverge"), pe(P_DRIFT, "Drift"), pe(P_NOISE_LPF, "NoiseLPF"), pe(P_VCM, "VCM")});
         page("OSC COMN 2", {pe(P_NOISE_HPF, "NoiseHPF"), pe(P_KEYSYNC, "KeySync")});
         for (int k = 0; k < 3; k++) {
             int b = P_OSC1 + k * OSC_N;
@@ -1395,7 +1395,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
 
     /* the sections */
     for (auto &s : sections)
-        drawSection(g, s.r, s.title, s.arrow, zoomIcons);
+        drawSection(g, s.r, s.title, s.arrow, zoomIcons && swtd::HelpSettings::zoom());
     /* their print, drawn where the controls were placed and moved with its block */
     auto content = [&] {
     /* VCA GAIN's own box inside the mixer */
@@ -1717,7 +1717,9 @@ PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     addAndMakeVisible(help);
-    help.place(0.87f, 0.02f, 0.012f);
+    help.withZoom();
+    help.onChange = [this] { if (!swtd::HelpSettings::zoom() && zoomed >= 0) zoomTo(-1); panel.repaint(); };
+    placeHelp();
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -1742,8 +1744,13 @@ juce::AffineTransform PeekEditor::panelTransform(int section) const
     return juce::AffineTransform::scale(z).translated(tx, ty);
 }
 
+/* the "?": right beside the PHONE button and its label, the same place in every plugin */
+void PeekEditor::placeHelp() { help.placeBesidePhone(juce::Rectangle<float>(at(698, 549), at(772, 573)), (float)PeekPanel::W, (float)PeekPanel::H); }
+
 void PeekEditor::zoomTo(int section)
 {
+    if (section >= 0 && !swtd::HelpSettings::zoom())
+        return;                          /* (Section zoom off, in the ?) */
     if (section == zoomed)
         section = -1;                    /* (its name again: back) */
     zoomed = section;
@@ -1784,7 +1791,7 @@ void PeekEditor::animate()
 
 void PeekEditor::resized()
 {
-    help.place(0.87f, 0.02f, 0.012f);
+    placeHelp();
     float s = (float)getWidth() / (float)PeekPanel::W;
     panel.setTransform(panelTransform(zoomed));
     if (shade) {

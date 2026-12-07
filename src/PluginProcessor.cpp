@@ -71,6 +71,7 @@ void PeekProcessor::setupRemote()
     for (auto [id, label] : {std::pair{"freq", "Frequency"}, {"reso", "Resonance"}, {"drive", "Overdrive"}, {"postdrv", "Post Drive"},
                              {"fenv1", "Env 1 Depth"}, {"flfo1", "LFO 1 Depth"}, {"keytrk", "Key Track"}, {"vca_gain", "VCA Gain"}})
         remote.addParam(id, label, "FILTER");
+    remote.addParam("vcm", "VCM", "FILTER");
     for (auto [id, label] : {std::pair{"aenv_att", "A Attack"}, {"aenv_dec", "A Decay"}, {"aenv_sus", "A Sustain"}, {"aenv_rel", "A Release"},
                              {"m1env_att", "M1 Attack"}, {"m1env_dec", "M1 Decay"}, {"m1env_sus", "M1 Sustain"}, {"m1env_rel", "M1 Release"}})
         remote.addParam(id, label, "ENVELOPES");

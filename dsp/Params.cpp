@@ -215,6 +215,7 @@ const ParamDef PARAM[NPARAM] = {
     MOD(1), MOD(2), MOD(3), MOD(4), MOD(5), MOD(6), MOD(7), MOD(8),
     MOD(9), MOD(10), MOD(11), MOD(12), MOD(13), MOD(14), MOD(15), MOD(16),
     FXMOD(1), FXMOD(2), FXMOD(3), FXMOD(4),
+    N("vcm", "VCM", 0, 127, 0),
 };
 
 static const char *const NOTE12[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
