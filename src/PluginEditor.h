@@ -116,6 +116,7 @@ public:
     ~PeekEditor() override;
     void resized() override;
     bool sized = false;                      /* (resizes during the constructor keep nothing) */
+    void placeHelp();
     void zoomTo(int section);                /* the section zoom: a section as large as the window allows; -1: back */
     int zoomedSection() const { return zoomed; }
 

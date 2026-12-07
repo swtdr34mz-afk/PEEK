@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+[minor]
+- New: VCM (OSC COMN 1 page, also on the phone): every voice gets its own small, fixed character - its oscillators a few cents off, its filter a little brighter or darker, its envelopes a shade quicker or slower - like a real instrument built from voice cards. 0 = off, so existing sounds stay as they are.
+- The ? now sits right beside PHONE, and Section zoom (the magnifiers) can be switched on or off there (off by default).
 
 ## 1.5.10
 - Tests: the click test also moves the drives and the distortion. <!-- no-announce -->

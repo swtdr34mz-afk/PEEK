@@ -22,6 +22,7 @@
 #include "Dsp.h"
 #include "Fx.h"
 #include "Params.h"
+#include "swtd_vcm.h"
 
 namespace pk
 {
@@ -115,6 +116,8 @@ private:
     Fx fx;
     FxSet fxs;
     Voice V[MAXV];
+    swtd_vcm_card_t vcm[MAXV * 3] = {};   /* VCM: a card per voice and oscillator */
+    int vcmAt = -1;                         /* (the amount they were made for) */
     int nVoices = 16, quality = 1;
     float sr = 44100.0f;
     const float *tab = nullptr;

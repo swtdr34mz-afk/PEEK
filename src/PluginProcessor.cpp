@@ -22,7 +22,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PeekProcessor::createLayout(
         {P_GLIDE_ON, P_AENV, "voice", "Glide / Voice"},        {P_AENV, P_LFO1, "env", "Envelopes / Animate"},
         {P_LFO1, P_ARP_ON, "lfo", "LFOs"},                     {P_ARP_ON, P_DIST, "arp", "Arp / Clock"},
         {P_DIST, P_MOD1, "fx", "Effects"},                     {P_MOD1, P_MOD_END, "mod", "Mod Matrix"},
-        {P_FXMOD1, P_FXMOD_END, "fxmod", "FX Mod Matrix"}};
+        {P_FXMOD1, P_FXMOD_END, "fxmod", "FX Mod Matrix"}, {P_VCM, NPARAM, "vcm", "VCM"}};
     for (auto &g : GROUPS) {
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>(g.id, g.name, " | ");
         for (int p = g.from; p < g.to; p++) {
@@ -71,6 +71,7 @@ void PeekProcessor::setupRemote()
     for (auto [id, label] : {std::pair{"freq", "Frequency"}, {"reso", "Resonance"}, {"drive", "Overdrive"}, {"postdrv", "Post Drive"},
                              {"fenv1", "Env 1 Depth"}, {"flfo1", "LFO 1 Depth"}, {"keytrk", "Key Track"}, {"vca_gain", "VCA Gain"}})
         remote.addParam(id, label, "FILTER");
+    remote.addParam("vcm", "VCM", "FILTER");
     for (auto [id, label] : {std::pair{"aenv_att", "A Attack"}, {"aenv_dec", "A Decay"}, {"aenv_sus", "A Sustain"}, {"aenv_rel", "A Release"},
                              {"m1env_att", "M1 Attack"}, {"m1env_dec", "M1 Decay"}, {"m1env_sus", "M1 Sustain"}, {"m1env_rel", "M1 Release"}})
         remote.addParam(id, label, "ENVELOPES");
