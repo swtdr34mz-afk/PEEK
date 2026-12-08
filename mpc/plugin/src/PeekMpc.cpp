@@ -40,10 +40,13 @@
 namespace {
 using namespace pk;
 
+/* the MPC keeps its parameters' order: the patch's parameters up to VCM (added later, on the MPC off) */
+constexpr int NP = P_VCM;
+
 enum {
     kVolume = 0,
     kP = 1,
-    kVoices = kP + NPARAM,
+    kVoices = kP + NP,
     kQuality,
     kAnim1,
     kAnim2,
@@ -60,8 +63,8 @@ enum {
     kNumParams
 };
 static_assert(kNumParams == 290, "the parameters' order is permanent");
-constexpr int NTARGET = NPARAM + 3;      /* the patch's parameters, VOICES, QUALITY, the patch */
-static_assert(sizeof(SHORT) / sizeof(SHORT[0]) == NPARAM, "a short name for each parameter");
+constexpr int NTARGET = NP + 3;      /* the patch's parameters, VOICES, QUALITY, the patch */
+static_assert(sizeof(SHORT) / sizeof(SHORT[0]) == NP, "a short name for each parameter");
 
 class PeekMpc : public mpc::Plugin
 {
@@ -69,7 +72,7 @@ public:
     PeekMpc() : mpc::Plugin(makeInfo())
     {
         addParam(mpc::floatParam("vol", "Volume", 0.0f, 1.0f, 0.7f, "", 2));
-        for (int p = 0; p < NPARAM; p++) {
+        for (int p = 0; p < NP; p++) {
             const ParamDef &d = PARAM[p];
             if (d.kind == K_CHOICE || d.kind == K_ONOFF) {
                 std::vector<std::string> ch;
@@ -108,7 +111,7 @@ public:
         for (int k = 0; k < NFACTORY; k++) {
             std::vector<float> v;
             v.push_back(0.7f);
-            for (int p = 0; p < NPARAM; p++) {
+            for (int p = 0; p < NP; p++) {
                 int val = FACTORY[k].v[p];
                 if (PARAM[p].kind == K_CHOICE || PARAM[p].kind == K_ONOFF)
                     val -= PARAM[p].lo;
@@ -232,7 +235,7 @@ private:
     /* the parameters to the engine, when they change (atomics: safe here) */
     void sync()
     {
-        for (int p = 0; p < NPARAM; p++) {
+        for (int p = 0; p < NP; p++) {
             int v = value(p);
             if (all || v != sent[p]) {
                 engine.setParam(p, v);
@@ -269,7 +272,7 @@ private:
     void step(int t, int d)
     {
         t = mpc::clamp(t, 0, NTARGET - 1);
-        int i = t < NPARAM ? kP + t : t == NPARAM ? kVoices : t == NPARAM + 1 ? kQuality : kProg;
+        int i = t < NP ? kP + t : t == NP ? kVoices : t == NP + 1 ? kQuality : kProg;
         const mpc::Param &q = param(i);
         changeTo(i, (float)mpc::clamp(getInt(i) + d, (int)std::lround(q.toPlain(0.0f)), (int)std::lround(q.toPlain(1.0f))));
     }
@@ -318,7 +321,7 @@ private:
         if (in && !inSeen) {
             Patch init;
             patchInit(init);
-            for (int p = 0; p < NPARAM; p++) {
+            for (int p = 0; p < NP; p++) {
                 int v = init.v[p];
                 if (PARAM[p].kind == K_CHOICE || PARAM[p].kind == K_ONOFF)
                     v -= PARAM[p].lo;
@@ -327,7 +330,7 @@ private:
         }
         if (rv != rvSeen) {
             int p = -1;
-            for (int i = 0; i < NPARAM; i++)
+            for (int i = 0; i < NP; i++)
                 if (std::strcmp(PARAM[i].id, "rv_size") == 0)
                     p = i;
             if (p >= 0)
@@ -377,7 +380,7 @@ private:
 
     Engine engine;
     double rate = 0.0;
-    int16_t sent[NPARAM] = {};
+    int16_t sent[NP] = {};
     bool all = true, holdSent = false, anim1Sent = false, anim2Sent = false;
     float lastGain = -1.0f;
     bool resync = true, inSeen = false, pdSeen = false, piSeen = false, auditioning = false;

@@ -787,6 +787,13 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     const float dt = 1.0f / sr, cdt = (float)CH / sr;
     modulate(v);
     const float *d = v.dst;
+    /* VCM: this voice's card (made again only when the amount changes) */
+    if (P[P_VCM] != vcmAt) {
+        vcmAt = P[P_VCM];
+        swtd_vcm_make(vcm, MAXV, 3, swtd_vcm_seed("pipapo"), (float)P[P_VCM] / 127.0f);
+    }
+    const swtd_vcm_card_t *vc = &vcm[(int)(&v - V) * 3];
+    const float dtE = dt / vc[0].env;   /* (its envelopes a shade quicker or slower) */
 
     /* the envelopes' rates this chunk */
     float ka[3], kd[3], kr[3], sus[3], dly[3], hold[3];
@@ -798,9 +805,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float mD = d[(k == 0 ? D_AENV_D : k == 1 ? D_M1ENV_D : D_M2ENV_D)];
         float mR = d[(k == 0 ? D_AENV_R : k == 1 ? D_M1ENV_R : D_M2ENV_R)];
         float mDl = d[D_AENV_DLY + offs], mH = d[D_AENV_HLD + offs], mS = d[D_AENV_SUS + offs];
-        ka[k] = 1.0f - std::exp(-dt * 1.466f / attSec((float)E[ENV_ATT] + mA));
-        kd[k] = 1.0f - std::exp(-dt * 6.9f / decSec((float)E[ENV_DEC] + mD));
-        kr[k] = 1.0f - std::exp(-dt * 6.9f / relSec((float)E[ENV_REL] + mR));
+        ka[k] = 1.0f - std::exp(-dtE * 1.466f / attSec((float)E[ENV_ATT] + mA));
+        kd[k] = 1.0f - std::exp(-dtE * 6.9f / decSec((float)E[ENV_DEC] + mD));
+        kr[k] = 1.0f - std::exp(-dtE * 6.9f / relSec((float)E[ENV_REL] + mR));
         sus[k] = clampf(((float)E[ENV_SUS] + mS) / 127.0f, 0.0f, 1.0f);
         dly[k] = dlySec((float)E[ENV_DLY] + mDl);
         hold[k] = holdSec((float)E[ENV_HOLD] + mH);
@@ -837,7 +844,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         const int16_t *O = P + P_OSC1 + k * OSC_N;
         fixed[k] = (float)O[OSC_FIXNOTE];
         base[k] = (float)(12 * (O[OSC_RANGE] - 1) + O[OSC_COARSE]) + (float)O[OSC_FINE] * 0.01f + d[D_O123PITCH] +
-                  d[D_O1PITCH + k] + v.divO[k] * common + v.drift[k] + uni;
+                  d[D_O1PITCH + k] + v.divO[k] * common + v.drift[k] + uni + vc[k].cents * 0.01f;
         e2s[k] = env2Semis((float)O[OSC_ENV2]);
         l2s[k] = lfo2Semis((float)O[OSC_LFO2]);
         bendS[k] = ctl[0] * (float)O[OSC_BEND];
@@ -879,14 +886,14 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     tgt[3] = lvl(((float)P[P_LVL_NOISE] + d[D_NOISELEV]) / 255.0f) * 0.9f;
     tgt[4] = lvl(((float)P[P_LVL_RING] + d[D_RINGLEV]) / 255.0f) * 1.2f;
     tgt[5] = clampf(((float)P[P_DRIVE] + d[D_FILTDRV]) / 255.0f, 0.0f, 1.0f);
-    tgt[6] = clampf(((float)P[P_RESO] + d[D_FILTRES]) / 255.0f, 0.0f, 1.0f);
+    tgt[6] = clampf(((float)P[P_RESO] + d[D_FILTRES]) / 255.0f + vc[0].reso, 0.0f, 1.0f);
     tgt[7] = clampf(((float)P[P_POSTDRV] + d[D_FILTDIST]) / 127.0f, 0.0f, 1.0f);
     tgt[8] = clampf(((float)P[P_FOSC3] + d[D_O3FILT]) / 255.0f, 0.0f, 1.0f) * 5.0f;   /* octaves */
-    tgt[9] = clampf((float)P[P_VCA_GAIN] / 127.0f, 0.0f, 1.0f);
+    tgt[9] = clampf((float)P[P_VCA_GAIN] / 127.0f, 0.0f, 1.0f) * vc[0].level;
     float panPos = clampf(v.pan * (float)P[P_UNISPREAD] / 127.0f + ((float)P[P_PAN] + d[D_PAN]) / 64.0f, -1.0f, 1.0f);
     tgt[10] = panPos;
     tgt[11] = clampf(d[D_VCALEVEL], -1.0f, 1.0f);
-    const float cutTgtK = (float)P[P_FREQ], cutTgtM = d[D_FILTFREQ];
+    const float cutTgtK = (float)P[P_FREQ] + vc[0].cutoff * (255.0f / 10.2f), cutTgtM = d[D_FILTFREQ];
     if (!v.smOk) {
         v.cutK = cutTgtK;
         v.cutM = cutTgtM;

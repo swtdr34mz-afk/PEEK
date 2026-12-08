@@ -90,7 +90,9 @@ enum Param {
     /* the FX matrix: 4 slots of MOD_N */
     P_FXMOD1 = P_MOD_END,
     P_FXMOD_END = P_FXMOD1 + 4 * MOD_N,
-    NPARAM = P_FXMOD_END
+    /* VCM: each voice card its own small character (swtd_vcm.h; 0: off) */
+    P_VCM = P_FXMOD_END,
+    NPARAM
 };
 
 enum Kind : uint8_t {

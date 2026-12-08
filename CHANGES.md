@@ -11,6 +11,10 @@ Discord post follow.
 <!-- no-announce -->
 - Mac installer: the VST3 now goes into /Library/Audio/Plug-Ins/VST3/SWTDR34MZ (same as P0RT4L); an older copy right in VST3 is removed, so the DAW does not list it twice.
 
+## 1.6.0
+- New: VCM (OSC COMN 1 page, also on the phone): every voice gets its own small, fixed character - its oscillators a few cents off, its filter a little brighter or darker, its envelopes a shade quicker or slower - like a real instrument built from voice cards. 0 = off, so existing sounds stay as they are.
+- The ? now sits right beside PHONE, and Section zoom (the magnifiers) can be switched on or off there (off by default).
+
 ## 1.5.10
 - Tests: the click test also moves the drives and the distortion. <!-- no-announce -->
 
