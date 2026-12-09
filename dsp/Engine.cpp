@@ -342,6 +342,13 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, int uni, bool le
 {
     const int mode = pt.v[P_MODE];
     const bool monoMode = mode <= VM_MONO2;
+    {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+        const bool own = mpe && noteCh >= 2;
+        v.ch = noteCh;
+        v.mbend = own ? chBend[noteCh] : 0.0f;
+        v.mpress = own ? chPress[noteCh] : 0.0f;
+        v.mslide = own ? chSlide[noteCh] : 0.0f;
+    }
     bool wasActive = v.active && v.e[0].st != ES_IDLE;
     bool legatoNow = legato && monoMode && wasActive && mode != VM_MONO2;
     v.active = true;
@@ -458,6 +465,27 @@ void Engine::sustain(bool on)
 }
 
 void Engine::bend(float v) { bendV = clampf(v, -1.0f, 1.0f); }
+void Engine::mpeBend(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { bend(x); return; }
+    chBend[ch] = clampf(x, -1.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mbend = chBend[ch];
+}
+void Engine::mpePressure(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { pressure(x); return; }
+    chPress[ch] = clampf(x, 0.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mpress = chPress[ch];
+}
+void Engine::mpeSlide(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) return;
+    chSlide[ch] = clampf(x, 0.0f, 1.0f) - 0.5f;
+    for (auto &v : V)
+        if (v.ch == ch) v.mslide = chSlide[ch];
+}
 void Engine::modWheel(float v) { mwV = clampf(v, 0.0f, 1.0f); }
 void Engine::pressure(float v) { atV = clampf(v, 0.0f, 1.0f); }
 void Engine::polyPressure(int note, float val)
@@ -679,7 +707,7 @@ float Engine::srcValue(const Voice *v, int s) const
     switch (s) {
     case S_DIRECT: return 1.0f;
     case S_MODWHEEL: return ctl[1];
-    case S_AFTERTOUCH: return v ? maxf(ctl[2], v->press) : ctl[2];
+    case S_AFTERTOUCH: return v ? maxf(mpe && v->ch >= 2 ? v->mpress : ctl[2], v->press) : ctl[2];
     case S_EXPR: return ctl[3];
     case S_BREATH: return ctl[4];
     case S_VELOCITY: return v ? v->vel : 0.0f;
@@ -847,7 +875,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                   d[D_O1PITCH + k] + v.divO[k] * common + v.drift[k] + uni + vc[k].cents * 0.01f;
         e2s[k] = env2Semis((float)O[OSC_ENV2]);
         l2s[k] = lfo2Semis((float)O[OSC_LFO2]);
-        bendS[k] = ctl[0] * (float)O[OSC_BEND];
+        bendS[k] = ctl[0] * (float)O[OSC_BEND] + (mpe && v.ch >= 2 ? v.mbend * 48.0f : 0.0f);   /* (MPE: the note's own, 48) */
     }
     /* glide */
     float gk = (P[P_GLIDE_ON] && v.pitch != v.target) ? 1.0f - std::exp(-dt * 4.0f / glideSec((float)P[P_GLIDE])) : 1.0f;
@@ -893,7 +921,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float panPos = clampf(v.pan * (float)P[P_UNISPREAD] / 127.0f + ((float)P[P_PAN] + d[D_PAN]) / 64.0f, -1.0f, 1.0f);
     tgt[10] = panPos;
     tgt[11] = clampf(d[D_VCALEVEL], -1.0f, 1.0f);
-    const float cutTgtK = (float)P[P_FREQ] + vc[0].cutoff * (255.0f / 10.2f), cutTgtM = d[D_FILTFREQ];
+    const float cutTgtK = (float)P[P_FREQ] + vc[0].cutoff * (255.0f / 10.2f) + (mpe && v.ch >= 2 ? v.mslide * 120.0f : 0.0f), cutTgtM = d[D_FILTFREQ];
     if (!v.smOk) {
         v.cutK = cutTgtK;
         v.cutM = cutTgtM;
