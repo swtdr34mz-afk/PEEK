@@ -289,14 +289,19 @@ void PeekProcessor::prepareToPlay(double sampleRate, int)
 
 void PeekProcessor::handleMidi(const juce::MidiMessage &m)
 {
-    if (m.isNoteOn())
+    const int ch = m.getChannel();
+    engine.setMpe(mpeOn.load());
+    if (m.isNoteOn()) {
+        engine.noteChannel(ch);
         engine.noteOn(juce::jlimit(0, 127, m.getNoteNumber() + transpose), m.getFloatVelocity());
+        engine.noteChannel(0);
+    }
     else if (m.isNoteOff())
         engine.noteOff(juce::jlimit(0, 127, m.getNoteNumber() + transpose));
     else if (m.isPitchWheel())
-        engine.bend((float)(m.getPitchWheelValue() - 8192) / 8192.0f);
+        engine.mpeBend(ch, (float)(m.getPitchWheelValue() - 8192) / 8192.0f);
     else if (m.isChannelPressure())
-        engine.pressure((float)m.getChannelPressureValue() / 127.0f);
+        engine.mpePressure(ch, (float)m.getChannelPressureValue() / 127.0f);
     else if (m.isAftertouch())
         engine.polyPressure(juce::jlimit(0, 127, m.getNoteNumber() + transpose), (float)m.getAfterTouchValue() / 127.0f);
     else if (m.isSustainPedalOn() || m.isSustainPedalOff())
@@ -304,6 +309,7 @@ void PeekProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber(), raw = m.getControllerValue();
         float v = (float)raw / 127.0f;
+        if (cc == 74 && mpeOn.load() && ch >= 2) { engine.mpeSlide(ch, v); return; }   /* (MPE slide: that note's) */
         switch (cc) {
         case 1: engine.modWheel(v); break;
         case 2: engine.breath(v); break;
@@ -434,6 +440,7 @@ void PeekProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("program", program, nullptr);
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
+    state.setProperty("mpe", mpeOn.load(), nullptr);
     {
         juce::SpinLock::ScopedLockType lock(nameLock);
         state.setProperty("patchName", juce::String(live.name), nullptr);
@@ -452,6 +459,7 @@ void PeekProcessor::setStateInformation(const void *data, int sizeInBytes)
     program = (int)state.getProperty("program", 0);
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
+    mpeOn = (bool)state.getProperty("mpe", false);
     {
         juce::SpinLock::ScopedLockType lock(nameLock);
         std::snprintf(live.name, NAME_LEN, "%s", state.getProperty("patchName", "Patch").toString().substring(0, NAME_LEN - 1).toRawUTF8());

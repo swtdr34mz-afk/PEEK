@@ -1001,9 +1001,13 @@ void Panel::patchMenu(juce::Rectangle<int> screen)
                   i == proc.getCurrentProgram());
     if (proc.userPatches.empty())
         m.addItem(-1, "(SAVE keeps the sound as a patch of your own)", false, false);
+    m.addSeparator();
+    m.addItem(900000, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
     juce::Component::SafePointer<Panel> self(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(screen).withMinimumWidth(260), [self](int r) {
-        if (self && r > 0) {
+        if (self && r == 900000) {
+            self->proc.mpeOn = !self->proc.mpeOn.load();
+        } else if (self && r > 0) {
             self->proc.setCurrentProgram(r - 1);
             self->shown = -1;
             self->shownGlobal = nullptr;

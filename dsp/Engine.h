@@ -41,6 +41,13 @@ public:
     int voiceCount() const { return nVoices; }
 
     void noteOn(int note, float vel);            /* vel 0..1 */
+    /* MPE: with it on, channels 2..16 are the notes' own - a note's bend (48 semitones), pressure and slide (CC 74:
+       its cutoff) come on its channel; channel 1 stays for everything. noteChannel: the next note-on's channel */
+    void setMpe(bool on) { mpe = on; }
+    void noteChannel(int ch) { noteCh = ch >= 0 && ch <= 16 ? ch : 0; }
+    void mpeBend(int ch, float v);
+    void mpePressure(int ch, float v);
+    void mpeSlide(int ch, float v);
     void noteOff(int note);
     void sustain(bool on);
     void bend(float v);                          /* -1..1 */
@@ -86,6 +93,8 @@ private:
     struct Voice {
         bool active = false, gate = false, sus = false;
         int note = -1, key = -1;                 /* key: what plays it (a key, the arp's) */
+        int ch = 0;                              /* MPE: its channel; its own bend, pressure, slide (around 0) */
+        float mbend = 0.0f, mpress = 0.0f, mslide = 0.0f;
         float vel = 0.0f, press = 0.0f;
         float pitch = 60.0f, target = 60.0f, glideK = 0.0f, pre = 0.0f;
         float uniDet = 0.0f, pan = 0.0f;
@@ -126,6 +135,9 @@ private:
     /* the controllers, and gliding (5 ms) */
     float bendV = 0, mwV = 0, atV = 0, exV = 0, brV = 0, cvV = 0;
     float ctl[6] = {};
+    bool mpe = false;
+    int noteCh = 0;
+    float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};
     bool susOn = false;
     bool anim[2] = {}, animHeld[2] = {}, animHold = false;
     float animV[2] = {};
