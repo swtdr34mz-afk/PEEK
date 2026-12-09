@@ -7,7 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-[minor]
+
+## 1.7.0
 - New: PEAK LINK - PIPAPO's knobs turn a real Novation Peak's, or a Summit part's (patch menu > PEAK LINK). Choose the MIDI output and channel, CONNECT, FOLLOW: the whole sound is sent, then every knob you turn (CCs and NRPNs as the Peak's MIDI list has them). On a Summit, load a Single Patch and use its Global MIDI channel.
 
 ## 1.6.2
