@@ -6,6 +6,7 @@
  * voices, the CPU. A failure exits non-zero. */
 #include "Engine.h"
 #include "PeakSysex.h"
+#include "PeakMidiMap.h"
 #include "Presets.h"
 #include <algorithm>
 #include <chrono>
@@ -611,6 +612,51 @@ int main()
         CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
         CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
     }
+    /* PEAK LINK: every parameter it sends, over its whole range, read back the way a Peak patch is read in
+     * (dsp/PeakSysex.h) is the same value (the Peak's coarser knobs: within a step) */
+    {
+        PeakMidiMap map;
+        auto back = [](PeakMidiMap::Xf xf, int u) {
+            using X = PeakMidiMap;
+            switch (xf) {
+            case X::S: return u - 64;
+            case X::S2: return u - 128;
+            case X::RANGE: return u - 63;
+            case X::COARSE: return peaksx::roundDiv((u - 128) * 12, 128);
+            case X::FINE: return peaksx::roundDiv((u - 128) * 100, 128);
+            case X::ENV2: return (u - 64) * 2;
+            case X::MORE: return u - 4;
+            case X::X2: return u * 2;
+            case X::SX2: return (u - 64) * 2;
+            case X::LFOSYNC: return peaksx::lfoSync(u);
+            case X::DLYSYNC: return NDLYSYNC - 1 - u;
+            case X::ARPSYNC: return NARPSYNC - 1 - u;
+            case X::M1: return u + 1;
+            default: return u;
+            }
+        };
+        int bad = 0, n = 0;
+        for (auto &e : map.entries) {
+            const bool coarse = e.xf == PeakMidiMap::X2 || e.xf == PeakMidiMap::SX2 || e.xf == PeakMidiMap::ENV2 ||
+                                e.xf == PeakMidiMap::COARSE || e.xf == PeakMidiMap::FINE;
+            for (int v = PARAM[e.prm].lo; v <= PARAM[e.prm].hi; v++, n++) {
+                int u = PeakMidiMap::encode(e.xf, v);
+                int hi = e.kind == PeakMidiMap::PAIR ? 255 : 127;
+                if (u < 0 || u > hi || std::abs(back(e.xf, u) - v) > (coarse ? 1 : 0)) {
+                    if (bad++ < 6)
+                        std::printf("  peak link: %s = %d -> %d -> %d\n", PARAM[e.prm].name, v, u, back(e.xf, u));
+                }
+            }
+        }
+        std::printf("  peak link: %d parameters, %d values checked\n", (int)map.entries.size(), n);
+        CHECK(bad == 0, "peak link: %d values do not come back", bad);
+        /* a pair's bytes: the top seven bits, then the lowest as 64 (as the Peak's two-byte values) */
+        auto pr = PeakMidiMap::message({PeakMidiMap::PAIR, 29, 61, P_FREQ, PeakMidiMap::U2}, 201, 1);
+        CHECK(pr.size() == 6 && pr[1] == 29 && pr[2] == 100 && pr[4] == 61 && pr[5] == 64, "peak link: CC pair bytes");
+        auto nr = PeakMidiMap::message({PeakMidiMap::NRPN, 3, 2, P_MODE, PeakMidiMap::U}, 99, 2);
+        CHECK(nr.size() == 9 && nr[0] == 0xB1 && nr[2] == 3 && nr[5] == 2 && nr[7] == 6 && nr[8] == 99, "peak link: NRPN bytes");
+    }
+
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

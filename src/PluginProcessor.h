@@ -11,6 +11,7 @@
 #include "Engine.h"
 #include "Presets.h"
 #include "SwtdRemote.h"
+#include "PeakLink.h"
 
 class PeekProcessor : public juce::AudioProcessor
 {
@@ -123,6 +124,8 @@ private:
 public:
     /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
     swtd::remote::Remote remote{"PIPAPO", juce::Colour(0xffc4572f), this};
+    /* PEAK LINK (PeakLink.h): PIPAPO's knobs turn a real Peak's, or a Summit part's, over MIDI */
+    pk::PeakLink peakLink{[this](int p) { return value(p); }};
 
 private:
     void setupRemote();
