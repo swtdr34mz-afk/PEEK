@@ -98,3 +98,11 @@ JUCE 8 comes from GitHub. The engine's tests: `cmake -S tests -B build-tests && 
 MPL-2.0 (LICENSE). Fonts: Fira Sans and Anonymous Pro, SIL Open Font License (fonts/).
 
 - **Tooltips:** hold the mouse over a control: its name and one line on what it does. The **?** opens the manual and switches the tooltips off and on (for all swtdr34mz plugins).
+
+## PEAK LINK (your real Peak or Summit)
+
+Patch menu > **PEAK LINK**: choose the MIDI output the Peak (or Summit) is on and its channel, **CONNECT**, then
+**FOLLOW**: PIPAPO sends its whole sound once, then every knob you turn, as the CCs and NRPNs of the Peak's MIDI
+parameters list. **SEND ALL** sends the whole sound again. A Summit has the same engine: load a Single Patch and use
+its Global MIDI channel (or a part's channel in a Multi Patch). On Windows a MIDI port can be used by one program at a
+time.
