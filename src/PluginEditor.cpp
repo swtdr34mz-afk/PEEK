@@ -1734,6 +1734,21 @@ PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
         if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Fader *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
         return f;
     });
+    if (welcome::pending("PEEK")) {
+        welcome::Card::Info wi;
+        wi.plugin = "PEEK";
+        wi.title = "PIPAPO";
+        wi.glow = pkui::col::led;
+        for (int i = 1; i < pk::NFACTORY && i <= 3; i++)
+            { juce::String n(pk::FACTORY[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<PeekEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 PeekEditor::~PeekEditor() { anim.stopTimer(); }
@@ -1798,6 +1813,8 @@ void PeekEditor::animate()
 
 void PeekEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     placeHelp();
     float s = (float)getWidth() / (float)PeekPanel::W;
     panel.setTransform(panelTransform(zoomed));

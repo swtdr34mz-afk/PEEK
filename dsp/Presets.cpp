@@ -176,11 +176,11 @@ std::vector<Patch> build()
     /* the Init Patch, last */
     b.push_back(B("Init Patch", "None"));
     /* each patch's level, so that they all sit about alike (a chord about -15 dB RMS) */
-    static const int16_t LEVEL[NFACTORY] = {59, 50, 95, 93, 65, 104, 108, 127, 71, 127, 113, 107, 78, 20, 126, 127, 20, 20, 76, 86, 51, 33, 107, 127, 72, 104, 26, 60, 127, 60, 68, 64};
+    static const int16_t LEVEL[NLEGACY] = {59, 50, 95, 93, 65, 104, 108, 127, 71, 127, 113, 107, 78, 20, 126, 127, 20, 20, 76, 86, 51, 33, 107, 127, 72, 104, 26, 60, 127, 60, 68, 64};
     std::vector<Patch> out;
     for (size_t i = 0; i < b.size(); i++) {
         out.push_back(b[i].p);
-        if (i < (size_t)NFACTORY)
+        if (i < (size_t)NLEGACY)
             out.back().v[P_PATCHLVL] = LEVEL[i];
     }
     return out;
@@ -192,5 +192,19 @@ const std::vector<Patch> &store()
 }
 } // namespace
 
-const Patch *const FACTORY = store().data();
+const Patch *const LEGACY = store().data();
+
+namespace
+{
+Patch initPatch()
+{
+    Patch p;
+    patchInit(p);
+    std::snprintf(p.name, NAME_LEN, "Init Patch");
+    return p;
+}
+} // namespace
+/* the three to learn from (Oxford Pad (pad), Poly Brass (poly), Fat Mono Bass (bass)): picked from the bank, which LEGACY still holds whole */
+const Patch FACTORY_[NFACTORY] = {initPatch(), LEGACY[0], LEGACY[21], LEGACY[6]};
+const Patch *const FACTORY = FACTORY_;
 } // namespace pk

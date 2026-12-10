@@ -271,7 +271,7 @@ int main(int argc, char **argv)
         char b[64] = {};
         pn &= p.d(effGetProgramNameIndexed, i, 0, b) == 1 && b[0] && std::strlen(b) <= 24;
     }
-    check(pn && p.e->numPrograms == 32, "32 programs, each named");
+    check(pn && p.e->numPrograms == 36, "36 programs (INIT + 3 SIGNATURE + the Legacy bank), each named");
     prepare(p, 512);
 
     const int LEN = 44100 * 5;
@@ -302,7 +302,7 @@ int main(int argc, char **argv)
         q.d(effSetSampleRate, 0, 0, nullptr, 44100.0f);
         q.d(effSetBlockSize, 0, 512);
         q.d(effOpen);
-        q.d(effSetProgram, 0, 1);
+        q.d(effSetProgram, 0, 5);
         prepare(q, 512);
         auto out = render(q, LEN, phrase(LEN), blocks);
         q.d(effMainsChanged, 0, 0);
@@ -318,7 +318,7 @@ int main(int argc, char **argv)
 
     /* state: the parameters saved and restored */
     {
-        p.d(effSetProgram, 0, 4);
+        p.d(effSetProgram, 0, 8);
         p.e->setParameter(p.e, 10, 0.3f);
         render(p, 4410, {}, {256});
         void *chunk = nullptr;
@@ -379,12 +379,12 @@ int main(int argc, char **argv)
         for (int k = 0; k < 128; k++)
             e.push_back({44100 * 8, 0x80, (uint8_t)k, 0});
         e.push_back({44100 * 8, 0xB0, 64, 0});
-        p.d(effSetProgram, 0, 31);
+        p.d(effSetProgram, 0, 35);
         for (int q = 0; q < 300; q++)
             p.e->setParameter(p.e, 1 + (int)(rnd() % 275), (float)(rnd() % 1000) / 999.0f);
         auto st = render(p, 44100 * 9, e, {256, 33, 512});
         check(finite(st) && peak(st) < 6.0, "a storm of parameters and MIDI: finite and bounded");
-        p.d(effSetProgram, 0, 31);
+        p.d(effSetProgram, 0, 35);
         p.e->setParameter(p.e, 0, 0.7f);
         auto tail = render(p, 44100 * 16, {{0, 0xB0, 123, 0}}, {512});
         check(rms(tail, 44100 * 15, 44100 * 16) < 1e-5, "every voice ends after ALL NOTES OFF");
@@ -415,7 +415,7 @@ int main(int argc, char **argv)
 
     /* the arp on the MPC's tempo, its notes ending when the keys go */
     {
-        p.d(effSetProgram, 0, 15);       /* (Arp Machine) */
+        p.d(effSetProgram, 0, 19);       /* (Arp Machine) */
         auto s = render(p, 44100 * 6, {{100, 0x90, 60, 100}, {100, 0x90, 64, 100}, {100, 0x90, 67, 100}, {44100 * 3, 0x80, 60, 0},
                                        {44100 * 3, 0x80, 64, 0}, {44100 * 3, 0x80, 67, 0}}, {256});
         check(rms(s, 4410, 44100 * 3) > 1e-3 && rms(s, 44100 * 5, 44100 * 6) < 1e-3, "the arp plays on the tempo and stops");

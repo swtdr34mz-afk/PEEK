@@ -2,6 +2,8 @@
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginProcessor.h"
 #include "PanelDialog.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 #include "PluginEditor.h"
 
 using namespace pk;
@@ -57,6 +59,7 @@ PeekProcessor::PeekProcessor()
 {
     for (int p = 0; p < NPARAM; p++)
         params[p] = apvts.getParameter(PARAM[p].id);
+    keepLegacyBank();
     loadUserPatches();
     live = FACTORY[0];
     applyPatch(FACTORY[0]);
@@ -234,11 +237,35 @@ juce::MemoryBlock PeekProcessor::patchFileData(const Patch &p)
     return juce::MemoryBlock(text.toRawUTF8(), text.getNumBytesAsUTF8());
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had PIPAPO before keeps the rest,
+ * written once as their own programs into Programs/Legacy (new players start without it). Their own programs are
+ * never touched. */
+void PeekProcessor::keepLegacyBank()
+{
+    bool usedBefore = winsize::file("PEEK").existsAsFile() || pdlg::docsOrAppData().getChildFile("PIPAPO").isDirectory() || pdlg::docsOrAppData().getChildFile("PEEK").isDirectory();
+    if (!welcome::firstRun("PEEK", usedBefore))
+        return;
+    auto folder = patchFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    for (int i = 0; i < NLEGACY; i++) {
+        juce::XmlElement x("PEEKPATCH");
+        patchToXml(LEGACY[i], x);
+        auto f = folder.getChildFile(juce::String(i + 1).paddedLeft('0', 3) + " "
+                                     + juce::File::createLegalFileName(juce::String(LEGACY[i].name)) + ".peek");
+        if (!f.existsAsFile())
+            x.writeTo(f);
+    }
+}
+
 void PeekProcessor::loadUserPatches()
 {
     userPatches.clear();
     auto files = patchFolder().findChildFiles(juce::File::findFiles, false, "*.peek");
     files.sort();
+    auto old = patchFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.peek");
+    old.sort();
+    files.addArray(old);   /* (the old bank after the player's own) */
     for (auto &f : files)
         if (auto xml = juce::XmlDocument::parse(f))
             if (xml->hasTagName("PEEKPATCH")) {

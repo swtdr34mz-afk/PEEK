@@ -15,6 +15,7 @@
                           swtd::HelpButton help { "aria" };  addAndMakeVisible(help);  help.setBounds(...)
 */
 #pragma once
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -28,19 +29,40 @@ namespace swtd {
 struct TipText { const char *key, *text; };   /* key: a printed label in capitals ("CUTOFF"), text: one short line */
 
 struct HelpSettings {
-    static juce::PropertiesFile &file()
+    /* No static juce object here: a static PropertiesFile (a Timer, a file write in its destructor) lives until the
+     * host unloads the plugin, and on Windows that runs under the loader lock - FL Studio hung on closing. The two
+     * switches are read once into plain atomics; a change opens the file, writes it and closes it again at once. */
+    static juce::PropertiesFile::Options options()
     {
-        static juce::PropertiesFile f([] {
-            juce::PropertiesFile::Options o;
-            o.applicationName = "help"; o.folderName = "swtdr34mz"; o.filenameSuffix = ".settings";
-            o.osxLibrarySubFolder = "Application Support";
-            return o; }());
-        return f;
+        juce::PropertiesFile::Options o;
+        o.applicationName = "help"; o.folderName = "swtdr34mz"; o.filenameSuffix = ".settings";
+        o.osxLibrarySubFolder = "Application Support";
+        o.millisecondsBeforeSaving = -1;   /* (no timer: written when asked) */
+        return o;
     }
-    static bool tips() { return file().getBoolValue("tooltips", true); }
-    static void setTips(bool on) { file().setValue("tooltips", on); file().saveIfNeeded(); }
-    static bool zoom() { return file().getBoolValue("sectionzoom", false); }
-    static void setZoom(bool on) { file().setValue("sectionzoom", on); file().saveIfNeeded(); }
+    static bool read(std::atomic<int> &c, const char *key, bool def)
+    {
+        int v = c.load();
+        if (v < 0) {
+            juce::PropertiesFile f(options());
+            v = f.getBoolValue(key, def) ? 1 : 0;
+            c.store(v);
+        }
+        return v != 0;
+    }
+    static void write(std::atomic<int> &c, const char *key, bool on)
+    {
+        c.store(on ? 1 : 0);
+        juce::PropertiesFile f(options());
+        f.setValue(key, on);
+        f.saveIfNeeded();
+    }
+    static std::atomic<int> &tipsC() { static std::atomic<int> c{-1}; return c; }
+    static std::atomic<int> &zoomC() { static std::atomic<int> c{-1}; return c; }
+    static bool tips() { return read(tipsC(), "tooltips", true); }
+    static void setTips(bool on) { write(tipsC(), "tooltips", on); }
+    static bool zoom() { return read(zoomC(), "sectionzoom", false); }
+    static void setZoom(bool on) { write(zoomC(), "sectionzoom", on); }
 };
 
 /* what a finder returns for the thing under the mouse: a parameter, a printed label, or both */
