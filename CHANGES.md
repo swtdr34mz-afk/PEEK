@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - Oxford Pad (pad), Poly Brass (poly) and Fat Mono Bass (bass). PIPAPO is an instrument to learn, not a preset dispenser
+- Already had PIPAPO? Your own programs stay right where they are, and the old factory programs are kept for you in Programs/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
 
 ## 1.7.0
 - New: PEAK LINK - PIPAPO's knobs turn a real Novation Peak's, or a Summit part's (patch menu > PEAK LINK). Choose the MIDI output and channel, CONNECT, FOLLOW: the whole sound is sent, then every knob you turn (CCs and NRPNs as the Peak's MIDI list has them). On a Summit, load a Single Patch and use its Global MIDI channel.

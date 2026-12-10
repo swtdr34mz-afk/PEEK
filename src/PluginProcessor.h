@@ -75,6 +75,7 @@ public:
     /* a patch as its file's bytes (a .peek: what SAVE writes) */
     static juce::MemoryBlock patchFileData(const pk::Patch &p);
     void loadUserPatches();
+    void keepLegacyBank();
     /* the folder read again (after an import): the sound playing keeps its number */
     void rescanUser()
     {

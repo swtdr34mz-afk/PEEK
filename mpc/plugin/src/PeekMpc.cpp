@@ -39,6 +39,9 @@
 
 namespace {
 using namespace pk;
+/* the MPC keeps no program folder: it lists the factory (INIT PATCH + three SIGNATURE sounds), then the Legacy ones */
+constexpr int MPC_N = NFACTORY + NLEGACY;
+const Patch &mpcProgram(int k) { return k < NFACTORY ? FACTORY[k] : LEGACY[k - NFACTORY]; }
 
 /* the MPC keeps its parameters' order: the patch's parameters up to VCM (added later, on the MPC off) */
 constexpr int NP = P_VCM;
@@ -99,8 +102,8 @@ public:
         addParam(mpc::boolParam("audition", "Audition", false));
         {
             std::vector<std::string> names;
-            for (int k = 0; k < NFACTORY; k++)
-                names.push_back(FACTORY[k].name);
+            for (int k = 0; k < MPC_N; k++)
+                names.push_back(mpcProgram(k).name);
             addParam(mpc::choiceParam("prog", "Patch", names, 0));
         }
         addParam(mpc::boolParam("pdec", "Patch -", false));
@@ -108,16 +111,16 @@ public:
         addParam(mpc::choiceParam("rvtype", "Reverb Type", {"1", "2", "3"}, 1));
 
         /* the factory patches: VOLUME and the sound; VOICES, QUALITY and ANIMATE they leave as they are */
-        for (int k = 0; k < NFACTORY; k++) {
+        for (int k = 0; k < MPC_N; k++) {
             std::vector<float> v;
             v.push_back(0.7f);
             for (int p = 0; p < NP; p++) {
-                int val = FACTORY[k].v[p];
+                int val = mpcProgram(k).v[p];
                 if (PARAM[p].kind == K_CHOICE || PARAM[p].kind == K_ONOFF)
                     val -= PARAM[p].lo;
                 v.push_back((float)val);
             }
-            addProgram(FACTORY[k].name, v);
+            addProgram(mpcProgram(k).name, v);
         }
         engine.prepare(44100.0);         // (the MPC's rate: made here, on the UI thread, never in process)
         rate = 44100.0;
@@ -198,7 +201,7 @@ public:
             return true;
         }
         if (index == kProg) {
-            out = FACTORY[mpc::clamp(v, 0, NFACTORY - 1)].name;
+            out = mpcProgram(mpc::clamp(v, 0, MPC_N - 1)).name;
             if (out.size() > 12)
                 out.resize(12);
             return true;
@@ -312,9 +315,9 @@ private:
         if (vi && vi != viSeen)
             step(vi - 1, 1);
         if (pd && !pdSeen)
-            changeTo(kProg, (float)((pr + NFACTORY - 1) % NFACTORY));
+            changeTo(kProg, (float)((pr + MPC_N - 1) % MPC_N));
         if (pi && !piSeen)
-            changeTo(kProg, (float)((pr + 1) % NFACTORY));
+            changeTo(kProg, (float)((pr + 1) % MPC_N));
         pr = getInt(kProg);
         if (pr != progSeen)
             loadPatch(pr);

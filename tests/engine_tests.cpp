@@ -12,6 +12,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -112,24 +113,25 @@ static double balance(Patch p)
 
 int main()
 {
+    CHECK(NFACTORY == 4 && std::strcmp(FACTORY[0].name, "Init Patch") == 0, "factory: INIT + 3 SIGNATURE");
     static Engine e;
     /* every factory patch, three rates */
     const double rates[3] = {44100.0, 48000.0, 96000.0};
     for (double sr : rates) {
         e.prepare(sr);
-        for (int k = 0; k < NFACTORY; k++) {
+        for (int k = 0; k < NLEGACY; k++) {
             e.panic();
-            e.setPatch(FACTORY[k]);
+            e.setPatch(LEGACY[k]);
             chord(e, true);
             Stats on = run(e, (int)(sr * 1.5));
             chord(e, false);
             e.setParam(P_ARP_ON, 0);
             run(e, (int)(sr * 20.0));
             Stats tail = run(e, (int)(sr * 0.5));
-            CHECK(!on.nan && !tail.nan, "%s at %.0f: NaN", FACTORY[k].name, sr);
-            CHECK(on.peak < 2.0f, "%s at %.0f: peak %.2f", FACTORY[k].name, sr, on.peak);
-            CHECK(on.rms > 0.003f, "%s at %.0f: silent (rms %.4f)", FACTORY[k].name, sr, on.rms);
-            CHECK(tail.peak < 0.02f, "%s at %.0f: still sounding after 20 s (%.4f)", FACTORY[k].name, sr, tail.peak);
+            CHECK(!on.nan && !tail.nan, "%s at %.0f: NaN", LEGACY[k].name, sr);
+            CHECK(on.peak < 2.0f, "%s at %.0f: peak %.2f", LEGACY[k].name, sr, on.peak);
+            CHECK(on.rms > 0.003f, "%s at %.0f: silent (rms %.4f)", LEGACY[k].name, sr, on.rms);
+            CHECK(tail.peak < 0.02f, "%s at %.0f: still sounding after 20 s (%.4f)", LEGACY[k].name, sr, tail.peak);
         }
     }
     std::printf("factory patches: done\n");
@@ -214,7 +216,7 @@ int main()
     for (int voices : {8, 16})
         for (int mode = 0; mode < NVMODE; mode++)
             for (int uni = 0; uni < NUNISON; uni++) {
-                Patch p = FACTORY[0];
+                Patch p = LEGACY[0];
                 p.v[P_MODE] = (int16_t)mode;
                 p.v[P_UNISON] = (int16_t)uni;
                 p.v[P_GLIDE_ON] = 1;
@@ -236,7 +238,7 @@ int main()
     std::printf("voice modes: done\n");
     /* the arp, every type */
     for (int t = 0; t < NARPTYPE; t++) {
-        Patch p = FACTORY[0];
+        Patch p = LEGACY[0];
         p.v[P_ARP_ON] = 1;
         p.v[P_ARP_TYPE] = (int16_t)t;
         p.v[P_ARP_OCT] = 3;
@@ -251,7 +253,7 @@ int main()
     }
     /* every FX routing, every chorus and delay mode, at full levels */
     for (int r = 0; r < NFXROUTE; r++) {
-        Patch p = FACTORY[0];
+        Patch p = LEGACY[0];
         p.v[P_FX_ROUTE] = (int16_t)r;
         p.v[P_CH_LEVEL] = p.v[P_DL_LEVEL] = p.v[P_RV_LEVEL] = p.v[P_DIST] = 127;
         p.v[P_DL_FB] = 127;
@@ -271,7 +273,7 @@ int main()
     /* the matrix: every destination at full depth, both ways, from an LFO */
     for (int d = 0; d < NMODDST; d++)
         for (int depth : {63, -64}) {
-            Patch p = FACTORY[0];
+            Patch p = LEGACY[0];
             p.v[P_MOD1 + MOD_SA] = S_LFO1B;
             p.v[P_MOD1 + MOD_DST] = (int16_t)d;
             p.v[P_MOD1 + MOD_DEPTH] = (int16_t)depth;
@@ -415,7 +417,7 @@ int main()
         for (int pass = 0; pass < 2; pass++) {
             Engine &f = e2[pass];
             f.prepare(44100.0);
-            f.setPatch(FACTORY[4]);
+            f.setPatch(LEGACY[4]);
             f.noteOn(60, 0.8f);
             f.noteOn(67, 0.8f);
             run(f, 30000, pass ? 37 : 512, pass ? &b : &a);
@@ -430,7 +432,7 @@ int main()
         e.prepare(48000.0);
         e.setVoices(16);
         e.setQuality(1);
-        Patch p = FACTORY[0];
+        Patch p = LEGACY[0];
         e.panic();
         e.setPatch(p);
         for (int n = 40; n < 88; n += 3)
@@ -442,8 +444,8 @@ int main()
     }
     /* BALANCE: nothing leans to one side - every factory patch as it is and with SPREAD full up (the mono patches
      * used to sit left, a chord in DIVERGE leaned left), and the Init Patch in each SPREAD MODE */
-    for (int k = 0; k < NFACTORY; k++) {
-        Patch p = FACTORY[k];
+    for (int k = 0; k < NLEGACY; k++) {
+        Patch p = LEGACY[k];
         double b = balance(p);
         CHECK(std::fabs(b) < 0.75, "balance: %s leans %+.2f dB (+ left)", p.name, b);
         p.v[P_UNISPREAD] = 127;
@@ -451,7 +453,7 @@ int main()
         CHECK(std::fabs(b) < 0.75, "balance: %s, SPREAD 127: %+.2f dB", p.name, b);
     }
     for (int m = 0; m < NSPREAD; m++) {
-        Patch p = FACTORY[NFACTORY - 1];
+        Patch p = LEGACY[NLEGACY - 1];
         p.v[P_UNISPREAD] = 127;
         p.v[P_SPREADMODE] = (int16_t)m;
         double b = balance(p);
@@ -463,12 +465,12 @@ int main()
         e.prepare(48000.0);
         std::vector<float> bl(256), br(256);
         auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
-        const int N = NFACTORY;
+        const int N = NLEGACY;
         for (int k = 0; k < N; k++) {
-            e.setPatch(FACTORY[k]);
+            e.setPatch(LEGACY[k]);
             e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
             go(4800);
-            e.setPatch(FACTORY[(k + 1) % N]);
+            e.setPatch(LEGACY[(k + 1) % N]);
             go(2400);
             e.noteOff(60); e.noteOff(64);
             go(48000 * 12);
@@ -482,19 +484,19 @@ int main()
         e.prepare(48000.0);
         std::vector<float> bl(256), br(256);
         auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
-        const int N = NFACTORY;
+        const int N = NLEGACY;
         for (int k = 0; k < N; k++) {
             e.panic(); go(256);
-            e.setPatch(FACTORY[k]);
+            e.setPatch(LEGACY[k]);
             e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
             go(4800);
-            e.setPatch(FACTORY[(k + 1) % N]);
+            e.setPatch(LEGACY[(k + 1) % N]);
             go(2400);
             e.noteOff(60); e.noteOff(64);
             go(48000 * 12);
             int a = e.voicesSounding();
             e.panic(); go(256);
-            e.setPatch(FACTORY[(k + 1) % N]);
+            e.setPatch(LEGACY[(k + 1) % N]);
             e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
             go(7200);
             e.noteOff(60); e.noteOff(64);
@@ -506,7 +508,7 @@ int main()
 #define PSET(p_, k_, v_) (p_).v[k_] = (int16_t)(v_)
 #define ESET(e_, k_, v_) (e_).setParam(k_, v_)
 #define NON(n_) e.noteOn(n_, 0.9f)
-#define FACTI(i) FACTORY[i]
+#define FACTI(i) LEGACY[i]
 
     /* crackle and NaN check (as pluginval does): every parameter at random, programs and automation; a NaN fails */
     {
@@ -517,7 +519,7 @@ int main()
         for (int it = 0; it < 120; it++) {
             Engine e;
             e.prepare(48000.0);
-            Patch p = FACTI(it % NFACTORY);
+            Patch p = FACTI(it % NLEGACY);
             if (it >= 30)
                 for (int k = 0; k < NPARAM; k++) PSET(p, k, rnd(PARAM[k].lo, PARAM[k].hi));
             e.setPatch(p);
@@ -586,7 +588,7 @@ int main()
     {
         auto render = [&](bool mpe, int bendCh, int slideCh) {
             Engine e;
-            e.prepare(48000.0); e.setPatch(FACTORY[0]); e.host(false, 0.0, 120.0, false);
+            e.prepare(48000.0); e.setPatch(LEGACY[0]); e.host(false, 0.0, 120.0, false);
             e.setMpe(mpe);
             e.noteChannel(3);
             e.noteOn(60, 0.8f);
