@@ -71,6 +71,7 @@ public:
 
     /* the user's patches (SAVE): files in Documents/PIPAPO/Patches (until 1.4: Documents/PEEK), after the factory ones */
     std::vector<pk::Patch> userPatches;
+    std::vector<juce::String> userCategories;   /* the subfolder each one is in ("" = none) */
     static juce::File patchFolder();
     /* a patch as its file's bytes (a .peek: what SAVE writes) */
     static juce::MemoryBlock patchFileData(const pk::Patch &p);

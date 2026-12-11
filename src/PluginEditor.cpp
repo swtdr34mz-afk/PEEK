@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "PeakImport.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
@@ -996,9 +997,10 @@ void Panel::patchMenu(juce::Rectangle<int> screen)
     for (int i = 0; i < NFACTORY; i++)
         m.addItem(i + 1, "F" + juce::String(i + 1).paddedLeft('0', 3) + "   " + proc.getProgramName(i), true, i == proc.getCurrentProgram());
     m.addSectionHeader("YOUR PATCHES");
-    for (int i = NFACTORY; i < proc.programCount(); i++)
-        m.addItem(i + 1, "U" + juce::String(i - NFACTORY + 1).paddedLeft('0', 3) + "   " + proc.getProgramName(i), true,
-                  i == proc.getCurrentProgram());
+    swtd::presets::addGrouped(m, proc.userCategories, proc.getCurrentProgram() - NFACTORY, [this](juce::PopupMenu &t, int u) {
+        int i = NFACTORY + u;
+        t.addItem(i + 1, "U" + juce::String(u + 1).paddedLeft('0', 3) + "   " + proc.getProgramName(i), true, i == proc.getCurrentProgram());
+    });
     if (proc.userPatches.empty())
         m.addItem(-1, "(SAVE keeps the sound as a patch of your own)", false, false);
     m.addSeparator();
