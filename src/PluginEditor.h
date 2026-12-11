@@ -11,6 +11,7 @@
  * display turns the data knob, a click on a row picks from its list. */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "SwtdWelcome.h"
 #include "ui/Look.h"
