@@ -6,6 +6,7 @@
 #include "SwtdWelcome.h"
 #include "WindowSize.h"
 #include "PluginEditor.h"
+#include "SwtdFolder.h"
 
 using namespace pk;
 
@@ -205,7 +206,7 @@ void PeekProcessor::initialise()
 juce::File PeekProcessor::patchFolder()
 {
     /* Documents/PIPAPO (until 1.4 Documents/PEEK: its patches come along once, the old folder left as it was) */
-    auto base = pdlg::docsOrAppData(), now = base.getChildFile("PIPAPO"), old = base.getChildFile("PEEK");
+    auto now = swtd::folder::of("PIPAPO"), old = swtd::folder::of("PEEK");
     if (!now.isDirectory() && old.isDirectory())
         old.copyDirectoryTo(now);
     return now.getChildFile("Patches");
@@ -243,7 +244,7 @@ juce::MemoryBlock PeekProcessor::patchFileData(const Patch &p)
  * never touched. */
 void PeekProcessor::keepLegacyBank()
 {
-    bool usedBefore = winsize::file("PEEK").existsAsFile() || pdlg::docsOrAppData().getChildFile("PIPAPO").isDirectory() || pdlg::docsOrAppData().getChildFile("PEEK").isDirectory();
+    bool usedBefore = winsize::file("PEEK").existsAsFile() || swtd::folder::of("PIPAPO").isDirectory() || swtd::folder::of("PEEK").isDirectory();
     if (!welcome::firstRun("PEEK", usedBefore))
         return;
     auto folder = patchFolder().getChildFile("Legacy");
