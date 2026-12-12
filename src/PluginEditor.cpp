@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "PeakImport.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
@@ -103,11 +104,14 @@ public:
         float dy = startY - e.position.y;
         bool fine = e.mods.isShiftDown();
         if (endless) {
-            float st = fine ? 16.0f : 8.0f;
+            /* like the other knobs: up/down over about 250 px covers the value's whole range (a few px a step for
+             * big ranges, more for small ones), Shift = fine. The pointer turns with the mouse, not with the steps */
+            int sp = span ? juce::jmax(1, span()) : 31;
+            float st = juce::jlimit(1.0f, 18.0f, 250.0f / (float)sp) * (fine ? 4.0f : 1.0f);
             int n = (int)((dy - acc) / st);
             if (n != 0) {
                 acc += (float)n * st;
-                turned += (float)n;
+                turned += (float)n * st / 8.0f;
                 onTurn(n);
                 repaint();
             }
@@ -174,6 +178,9 @@ private:
     Target target;
     std::function<void(juce::RangedAudioParameter *)> onTouch;
     std::function<void(int)> onTurn;
+public:
+    std::function<int()> span;           /* (endless: how many steps the value now turned has, for the drag) */
+private:
     bool endless = false, bipolar = false, bodyBipolar = false, big = false, popup = false;
     float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, turned = 0.0f, bodyScale = 0.0f;
     juce::Image body;
@@ -758,7 +765,7 @@ std::vector<Panel::Page> Panel::pages(Menu m) const
         break;
     }
     case M_OSC:
-        page("OSC COMN 1", {pe(P_DIVERGE, "Diverge"), pe(P_DRIFT, "Drift"), pe(P_NOISE_LPF, "NoiseLPF")});
+        page("OSC COMN 1", {pe(P_DIVERGE, "Diverge"), pe(P_DRIFT, "Drift"), pe(P_NOISE_LPF, "NoiseLPF"), pe(P_VCM, "VCM")});
         page("OSC COMN 2", {pe(P_NOISE_HPF, "NoiseHPF"), pe(P_KEYSYNC, "KeySync")});
         for (int k = 0; k < 3; k++) {
             int b = P_OSC1 + k * OSC_N;
@@ -930,6 +937,26 @@ void Panel::valueStep(int d)
     e.set(juce::jlimit(e.lo, e.hi, e.get() + d));
 }
 
+int Panel::valueSpan()
+{
+    if (showingTouch()) {
+        if (shownGlobal) {
+            if (auto *ip = dynamic_cast<juce::AudioParameterInt *>(shownGlobal))
+                return ip->getRange().getLength();
+            return 100;
+        }
+        if (shown >= 0)
+            if (auto *q = dynamic_cast<juce::AudioParameterInt *>(proc.param(shown)))
+                return q->getRange().getLength();
+        return 127;
+    }
+    auto pg = page();
+    if (row < 0 || row >= (int)pg.rows.size())
+        return 31;
+    auto &e = pg.rows[(size_t)row];
+    return e.hi - e.lo;
+}
+
 void Panel::rowMenu(int r, juce::Rectangle<int> screen)
 {
     auto pg = page();
@@ -970,14 +997,22 @@ void Panel::patchMenu(juce::Rectangle<int> screen)
     for (int i = 0; i < NFACTORY; i++)
         m.addItem(i + 1, "F" + juce::String(i + 1).paddedLeft('0', 3) + "   " + proc.getProgramName(i), true, i == proc.getCurrentProgram());
     m.addSectionHeader("YOUR PATCHES");
-    for (int i = NFACTORY; i < proc.programCount(); i++)
-        m.addItem(i + 1, "U" + juce::String(i - NFACTORY + 1).paddedLeft('0', 3) + "   " + proc.getProgramName(i), true,
-                  i == proc.getCurrentProgram());
+    swtd::presets::addGrouped(m, proc.userCategories, proc.getCurrentProgram() - NFACTORY, [this](juce::PopupMenu &t, int u) {
+        int i = NFACTORY + u;
+        t.addItem(i + 1, "U" + juce::String(u + 1).paddedLeft('0', 3) + "   " + proc.getProgramName(i), true, i == proc.getCurrentProgram());
+    });
     if (proc.userPatches.empty())
         m.addItem(-1, "(SAVE keeps the sound as a patch of your own)", false, false);
+    m.addSeparator();
+    m.addItem(900000, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
+    m.addItem(900001, "PEAK LINK: your Peak or Summit ...", true, proc.peakLink.following());
     juce::Component::SafePointer<Panel> self(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(screen).withMinimumWidth(260), [self](int r) {
-        if (self && r > 0) {
+        if (self && r == 900001) {
+            juce::CallOutBox::launchAsynchronously(self->proc.peakLink.makePanel(), self->getScreenBounds().withSizeKeepingCentre(10, 10), nullptr);
+        } else if (self && r == 900000) {
+            self->proc.mpeOn = !self->proc.mpeOn.load();
+        } else if (self && r > 0) {
             self->proc.setCurrentProgram(r - 1);
             self->shown = -1;
             self->shownGlobal = nullptr;
@@ -1138,6 +1173,7 @@ void Panel::build()
         o->setBounds(R(226, 196, 372, 260).toNearestInt());
         oledView = o;
         auto *k = add<Knob>([this](int d) { valueStep(d); });
+        k->span = [this] { return valueSpan(); };
         place(k, 427, 224, 70, 70);
         button(285, 274, BtnStyle::pale, [this] { pageStep(-1); }, [] { return false; }, 56, 24);
         button(320, 274, BtnStyle::pale, [this] { pageStep(1); }, [] { return false; }, 56, 24);
@@ -1368,7 +1404,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
 
     /* the sections */
     for (auto &s : sections)
-        drawSection(g, s.r, s.title, s.arrow, zoomIcons);
+        drawSection(g, s.r, s.title, s.arrow, zoomIcons && swtd::HelpSettings::zoom());
     /* their print, drawn where the controls were placed and moved with its block */
     auto content = [&] {
     /* VCA GAIN's own box inside the mixer */
@@ -1690,7 +1726,9 @@ PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     addAndMakeVisible(help);
-    help.place(0.87f, 0.02f, 0.012f);
+    help.withZoom();
+    help.onChange = [this] { if (!swtd::HelpSettings::zoom() && zoomed >= 0) zoomTo(-1); panel.repaint(); };
+    placeHelp();
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -1698,6 +1736,21 @@ PeekEditor::PeekEditor(PeekProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
         if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Fader *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
         return f;
     });
+    if (welcome::pending("PEEK")) {
+        welcome::Card::Info wi;
+        wi.plugin = "PEEK";
+        wi.title = "PIPAPO";
+        wi.glow = pkui::col::led;
+        for (int i = 1; i < pk::NFACTORY && i <= 3; i++)
+            { juce::String n(pk::FACTORY[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<PeekEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 PeekEditor::~PeekEditor() { anim.stopTimer(); }
@@ -1715,8 +1768,13 @@ juce::AffineTransform PeekEditor::panelTransform(int section) const
     return juce::AffineTransform::scale(z).translated(tx, ty);
 }
 
+/* the "?": right beside the PHONE button and its label, the same place in every plugin */
+void PeekEditor::placeHelp() { help.placeBesidePhone(juce::Rectangle<float>(at(698, 549), at(772, 573)), (float)PeekPanel::W, (float)PeekPanel::H); }
+
 void PeekEditor::zoomTo(int section)
 {
+    if (section >= 0 && !swtd::HelpSettings::zoom())
+        return;                          /* (Section zoom off, in the ?) */
     if (section == zoomed)
         section = -1;                    /* (its name again: back) */
     zoomed = section;
@@ -1757,7 +1815,9 @@ void PeekEditor::animate()
 
 void PeekEditor::resized()
 {
-    help.place(0.87f, 0.02f, 0.012f);
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
+    placeHelp();
     float s = (float)getWidth() / (float)PeekPanel::W;
     panel.setTransform(panelTransform(zoomed));
     if (shade) {

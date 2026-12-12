@@ -6,11 +6,13 @@
  * voices, the CPU. A failure exits non-zero. */
 #include "Engine.h"
 #include "PeakSysex.h"
+#include "PeakMidiMap.h"
 #include "Presets.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -111,24 +113,25 @@ static double balance(Patch p)
 
 int main()
 {
+    CHECK(NFACTORY == 4 && std::strcmp(FACTORY[0].name, "Init Patch") == 0, "factory: INIT + 3 SIGNATURE");
     static Engine e;
     /* every factory patch, three rates */
     const double rates[3] = {44100.0, 48000.0, 96000.0};
     for (double sr : rates) {
         e.prepare(sr);
-        for (int k = 0; k < NFACTORY; k++) {
+        for (int k = 0; k < NLEGACY; k++) {
             e.panic();
-            e.setPatch(FACTORY[k]);
+            e.setPatch(LEGACY[k]);
             chord(e, true);
             Stats on = run(e, (int)(sr * 1.5));
             chord(e, false);
             e.setParam(P_ARP_ON, 0);
             run(e, (int)(sr * 20.0));
             Stats tail = run(e, (int)(sr * 0.5));
-            CHECK(!on.nan && !tail.nan, "%s at %.0f: NaN", FACTORY[k].name, sr);
-            CHECK(on.peak < 2.0f, "%s at %.0f: peak %.2f", FACTORY[k].name, sr, on.peak);
-            CHECK(on.rms > 0.003f, "%s at %.0f: silent (rms %.4f)", FACTORY[k].name, sr, on.rms);
-            CHECK(tail.peak < 0.02f, "%s at %.0f: still sounding after 20 s (%.4f)", FACTORY[k].name, sr, tail.peak);
+            CHECK(!on.nan && !tail.nan, "%s at %.0f: NaN", LEGACY[k].name, sr);
+            CHECK(on.peak < 2.0f, "%s at %.0f: peak %.2f", LEGACY[k].name, sr, on.peak);
+            CHECK(on.rms > 0.003f, "%s at %.0f: silent (rms %.4f)", LEGACY[k].name, sr, on.rms);
+            CHECK(tail.peak < 0.02f, "%s at %.0f: still sounding after 20 s (%.4f)", LEGACY[k].name, sr, tail.peak);
         }
     }
     std::printf("factory patches: done\n");
@@ -213,7 +216,7 @@ int main()
     for (int voices : {8, 16})
         for (int mode = 0; mode < NVMODE; mode++)
             for (int uni = 0; uni < NUNISON; uni++) {
-                Patch p = FACTORY[0];
+                Patch p = LEGACY[0];
                 p.v[P_MODE] = (int16_t)mode;
                 p.v[P_UNISON] = (int16_t)uni;
                 p.v[P_GLIDE_ON] = 1;
@@ -235,7 +238,7 @@ int main()
     std::printf("voice modes: done\n");
     /* the arp, every type */
     for (int t = 0; t < NARPTYPE; t++) {
-        Patch p = FACTORY[0];
+        Patch p = LEGACY[0];
         p.v[P_ARP_ON] = 1;
         p.v[P_ARP_TYPE] = (int16_t)t;
         p.v[P_ARP_OCT] = 3;
@@ -250,7 +253,7 @@ int main()
     }
     /* every FX routing, every chorus and delay mode, at full levels */
     for (int r = 0; r < NFXROUTE; r++) {
-        Patch p = FACTORY[0];
+        Patch p = LEGACY[0];
         p.v[P_FX_ROUTE] = (int16_t)r;
         p.v[P_CH_LEVEL] = p.v[P_DL_LEVEL] = p.v[P_RV_LEVEL] = p.v[P_DIST] = 127;
         p.v[P_DL_FB] = 127;
@@ -270,7 +273,7 @@ int main()
     /* the matrix: every destination at full depth, both ways, from an LFO */
     for (int d = 0; d < NMODDST; d++)
         for (int depth : {63, -64}) {
-            Patch p = FACTORY[0];
+            Patch p = LEGACY[0];
             p.v[P_MOD1 + MOD_SA] = S_LFO1B;
             p.v[P_MOD1 + MOD_DST] = (int16_t)d;
             p.v[P_MOD1 + MOD_DEPTH] = (int16_t)depth;
@@ -414,7 +417,7 @@ int main()
         for (int pass = 0; pass < 2; pass++) {
             Engine &f = e2[pass];
             f.prepare(44100.0);
-            f.setPatch(FACTORY[4]);
+            f.setPatch(LEGACY[4]);
             f.noteOn(60, 0.8f);
             f.noteOn(67, 0.8f);
             run(f, 30000, pass ? 37 : 512, pass ? &b : &a);
@@ -429,7 +432,7 @@ int main()
         e.prepare(48000.0);
         e.setVoices(16);
         e.setQuality(1);
-        Patch p = FACTORY[0];
+        Patch p = LEGACY[0];
         e.panic();
         e.setPatch(p);
         for (int n = 40; n < 88; n += 3)
@@ -441,8 +444,8 @@ int main()
     }
     /* BALANCE: nothing leans to one side - every factory patch as it is and with SPREAD full up (the mono patches
      * used to sit left, a chord in DIVERGE leaned left), and the Init Patch in each SPREAD MODE */
-    for (int k = 0; k < NFACTORY; k++) {
-        Patch p = FACTORY[k];
+    for (int k = 0; k < NLEGACY; k++) {
+        Patch p = LEGACY[k];
         double b = balance(p);
         CHECK(std::fabs(b) < 0.75, "balance: %s leans %+.2f dB (+ left)", p.name, b);
         p.v[P_UNISPREAD] = 127;
@@ -450,7 +453,7 @@ int main()
         CHECK(std::fabs(b) < 0.75, "balance: %s, SPREAD 127: %+.2f dB", p.name, b);
     }
     for (int m = 0; m < NSPREAD; m++) {
-        Patch p = FACTORY[NFACTORY - 1];
+        Patch p = LEGACY[NLEGACY - 1];
         p.v[P_UNISPREAD] = 127;
         p.v[P_SPREADMODE] = (int16_t)m;
         double b = balance(p);
@@ -475,6 +478,206 @@ int main()
         std::printf("  release max: rms %.4f a second after the key\n", a.rms);
         CHECK(a.rms > 0.001, "amp RELEASE at max: silent a second after the key (%.5f)", a.rms);
     }
+    /* a patch change while keys are held: letting go ends every note (a bug SCH1T had - Phillix, Discord) */
+    {
+        Engine e;
+        e.prepare(48000.0);
+        std::vector<float> bl(256), br(256);
+        auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
+        const int N = NLEGACY;
+        for (int k = 0; k < N; k++) {
+            e.setPatch(LEGACY[k]);
+            e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
+            go(4800);
+            e.setPatch(LEGACY[(k + 1) % N]);
+            go(2400);
+            e.noteOff(60); e.noteOff(64);
+            go(48000 * 12);
+            CHECK(e.voicesSounding() == 0, "patch %d -> %d while keys are held: %d voices still sound", k, (k + 1) % N, e.voicesSounding());
+        }
+    }
+    /* a patch change while keys are held: letting go ends every note (a bug SCH1T had - Phillix, Discord). Compared
+       with the same keys on the new patch alone, so a patch that rings on by design does not count */
+    {
+        Engine e;
+        e.prepare(48000.0);
+        std::vector<float> bl(256), br(256);
+        auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
+        const int N = NLEGACY;
+        for (int k = 0; k < N; k++) {
+            e.panic(); go(256);
+            e.setPatch(LEGACY[k]);
+            e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
+            go(4800);
+            e.setPatch(LEGACY[(k + 1) % N]);
+            go(2400);
+            e.noteOff(60); e.noteOff(64);
+            go(48000 * 12);
+            int a = e.voicesSounding();
+            e.panic(); go(256);
+            e.setPatch(LEGACY[(k + 1) % N]);
+            e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
+            go(7200);
+            e.noteOff(60); e.noteOff(64);
+            go(48000 * 12);
+            int b = e.voicesSounding();
+            CHECK(a <= b, "patch %d -> %d while keys are held: %d voices still sound (%d without the change)", k, (k + 1) % N, a, b);
+        }
+    }
+#define PSET(p_, k_, v_) (p_).v[k_] = (int16_t)(v_)
+#define ESET(e_, k_, v_) (e_).setParam(k_, v_)
+#define NON(n_) e.noteOn(n_, 0.9f)
+#define FACTI(i) LEGACY[i]
+
+    /* crackle and NaN check (as pluginval does): every parameter at random, programs and automation; a NaN fails */
+    {
+        uint32_t seed = 0x1234567u;
+        auto rnd = [&seed](int lo, int hi) { seed = seed * 1664525u + 1013904223u; return lo + (int)((seed >> 8) % (uint32_t)(hi - lo + 1)); };
+        int nanAt = -1;
+        std::vector<float> L(64), R(64);
+        for (int it = 0; it < 120; it++) {
+            Engine e;
+            e.prepare(48000.0);
+            Patch p = FACTI(it % NLEGACY);
+            if (it >= 30)
+                for (int k = 0; k < NPARAM; k++) PSET(p, k, rnd(PARAM[k].lo, PARAM[k].hi));
+            e.setPatch(p);
+            NON(48); NON(55); NON(60); NON(64);
+            for (int b = 0; b < 48000 / 64; b++) {
+                if (b > 100 && (b % 4) == 0) { int k = rnd(0, NPARAM - 1); ESET(e, k, rnd(PARAM[k].lo, PARAM[k].hi)); }
+                e.render(L.data(), R.data(), 64);
+                for (int i = 0; i < 64; i++)
+                    if ((!std::isfinite(L[i]) || !std::isfinite(R[i])) && nanAt < 0) nanAt = it;
+            }
+        }
+        CHECK(nanAt < 0, "fuzz: NaN or infinity (run %d)", nanAt);
+    }
+    /* clicks: a switch while a chord sounds (a wave, the effect on/off, its type, a cutoff jump). Measured as the
+       hiss of the change (the 2nd difference's energy in 1.3 ms windows) in its first 15 ms against the sound's
+       usual (the brighter of before and after: a glide from one to the other is no click) - a click is a burst */
+    {
+        struct Ev { const char *what; int p, from, to; };
+        const Ev evs[] = {
+            {"DRIVE", P_DRIVE, 0, PARAM[P_DRIVE].hi}, {"POST DRIVE", P_POSTDRV, 0, PARAM[P_POSTDRV].hi}, {"DIST up", P_DIST, 0, PARAM[P_DIST].hi},
+            {"WAVE", P_OSC1 + OSC_WAVE, 0, 2}, {"FX ON", P_CH_LEVEL, 0, 110}, {"FX OFF", P_CH_LEVEL, 110, 0},
+                          {"FX TYPE", P_CH_TYPE, 0, 2}, {"CUTOFF jump", P_FREQ, 255, 120},
+                          {"DELAY ON", P_DL_LEVEL, 0, 110}, {"DELAY OFF", P_DL_LEVEL, 110, 0}, {"REVERB ON", P_RV_LEVEL, 0, 110},
+                          {"REVERB OFF", P_RV_LEVEL, 110, 0}, {"DIST", P_DIST, 0, 110}};
+        float worst = 0.0f;
+        const char *worstWhat = "";
+        for (const auto &ev : evs) {
+            Engine e;
+            e.prepare(48000.0);
+            Patch p = FACTI(0);
+            if (ev.p == P_CH_TYPE) PSET(p, P_CH_LEVEL, 1);
+            if (ev.p == P_CH_LEVEL || ev.p == P_CH_TYPE) { PSET(p, P_CH_LEVEL, 110); PSET(p, P_CH_TYPE, 1); }
+            if (ev.p == P_CH_TYPE) PSET(p, P_CH_TYPE, ev.from);
+            PSET(p, ev.p, ev.from);
+            e.setPatch(p);
+            NON(48); NON(55); NON(60);
+            std::vector<float> L(48000), R(48000);
+            const int W = 64;
+            auto hf = [&](int w) { double s = 0; for (int i = w * W + 2; i < (w + 1) * W; i++) { float a = L[i] - 2 * L[i - 1] + L[i - 2], b = R[i] - 2 * R[i - 1] + R[i - 2]; s += a * a + b * b; } return s; };
+            e.render(L.data(), R.data(), 24000);
+            e.render(L.data(), R.data(), 1777);    /* (off the half second: not where an echo of the first notes lands) */
+            std::vector<double> before;
+            for (int w = 0; w < 1777 / W; w++) before.push_back(hf(w));
+            std::nth_element(before.begin(), before.begin() + before.size() / 2, before.end());
+            ESET(e, ev.p, ev.to);
+            e.render(L.data(), R.data(), 4800);
+            double burst = 0;
+            for (int w = 0; w < 720 / W + 1; w++) burst = std::max(burst, hf(w));
+            std::vector<double> later;
+            for (int w = 1440 / W; w < 3840 / W; w++) later.push_back(hf(w));
+            std::nth_element(later.begin(), later.begin() + later.size() / 2, later.end());
+            double usual = std::max(later[later.size() / 2], before[before.size() / 2]) + 1e-9;
+            float ratio = (float)(burst / usual);
+            std::printf("  click %-12s %.1f x\n", ev.what, ratio);
+            if (ratio > worst) { worst = ratio; worstWhat = ev.what; }
+        }
+        std::printf("  clicks: worst %s %.1f x the sound's usual hiss\n", worstWhat, worst);
+        CHECK(worst < 20.0f, "a click: %s, %.1f x the sound's usual hiss", worstWhat, worst);
+    }
+#undef PSET
+#undef ESET
+#undef NON
+#undef FACTI
+    /* MPE: a note's own bend and slide (on its channel) move that note only; another channel leaves it alone; with
+       MPE off a bend on any channel moves every note, as before */
+    {
+        auto render = [&](bool mpe, int bendCh, int slideCh) {
+            Engine e;
+            e.prepare(48000.0); e.setPatch(LEGACY[0]); e.host(false, 0.0, 120.0, false);
+            e.setMpe(mpe);
+            e.noteChannel(3);
+            e.noteOn(60, 0.8f);
+            e.noteChannel(0);
+            if (bendCh) e.mpeBend(bendCh, 0.5f);
+            if (slideCh) e.mpeSlide(slideCh, 1.0f);
+            std::vector<float> L(24000), R(24000);
+            for (int i = 0; i < 24000; i += 256) e.render(L.data() + i, R.data() + i, std::min(256, 24000 - i));
+            return L;
+        };
+        auto diff = [](const std::vector<float> &a, const std::vector<float> &b) {
+            double d = 0;
+            for (size_t i = 0; i < a.size(); i++) d += std::fabs((double)a[i] - b[i]);
+            return d;
+        };
+        auto plain = render(true, 0, 0);
+        double other = diff(plain, render(true, 2, 0)) + diff(plain, render(true, 0, 2));
+        double own = diff(plain, render(true, 3, 0)), slide = diff(plain, render(true, 0, 3));
+        double off = diff(render(false, 0, 0), render(false, 2, 0));
+        std::printf("  MPE: own bend %.2f, own slide %.2f, other channel %.6f, MPE off %.2f\n", own, slide, other, off);
+        CHECK(other < 1e-6, "MPE: bend/slide on another channel moved the note (%.6f)", other);
+        CHECK(own > 1.0, "MPE: the note's own bend did nothing (%.3f)", own);
+        CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
+        CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
+    }
+    /* PEAK LINK: every parameter it sends, over its whole range, read back the way a Peak patch is read in
+     * (dsp/PeakSysex.h) is the same value (the Peak's coarser knobs: within a step) */
+    {
+        PeakMidiMap map;
+        auto back = [](PeakMidiMap::Xf xf, int u) {
+            using X = PeakMidiMap;
+            switch (xf) {
+            case X::S: return u - 64;
+            case X::S2: return u - 128;
+            case X::RANGE: return u - 63;
+            case X::COARSE: return peaksx::roundDiv((u - 128) * 12, 128);
+            case X::FINE: return peaksx::roundDiv((u - 128) * 100, 128);
+            case X::ENV2: return (u - 64) * 2;
+            case X::MORE: return u - 4;
+            case X::X2: return u * 2;
+            case X::SX2: return (u - 64) * 2;
+            case X::LFOSYNC: return peaksx::lfoSync(u);
+            case X::DLYSYNC: return NDLYSYNC - 1 - u;
+            case X::ARPSYNC: return NARPSYNC - 1 - u;
+            case X::M1: return u + 1;
+            default: return u;
+            }
+        };
+        int bad = 0, n = 0;
+        for (auto &e : map.entries) {
+            const bool coarse = e.xf == PeakMidiMap::X2 || e.xf == PeakMidiMap::SX2 || e.xf == PeakMidiMap::ENV2 ||
+                                e.xf == PeakMidiMap::COARSE || e.xf == PeakMidiMap::FINE;
+            for (int v = PARAM[e.prm].lo; v <= PARAM[e.prm].hi; v++, n++) {
+                int u = PeakMidiMap::encode(e.xf, v);
+                int hi = e.kind == PeakMidiMap::PAIR ? 255 : 127;
+                if (u < 0 || u > hi || std::abs(back(e.xf, u) - v) > (coarse ? 1 : 0)) {
+                    if (bad++ < 6)
+                        std::printf("  peak link: %s = %d -> %d -> %d\n", PARAM[e.prm].name, v, u, back(e.xf, u));
+                }
+            }
+        }
+        std::printf("  peak link: %d parameters, %d values checked\n", (int)map.entries.size(), n);
+        CHECK(bad == 0, "peak link: %d values do not come back", bad);
+        /* a pair's bytes: the top seven bits, then the lowest as 64 (as the Peak's two-byte values) */
+        auto pr = PeakMidiMap::message({PeakMidiMap::PAIR, 29, 61, P_FREQ, PeakMidiMap::U2}, 201, 1);
+        CHECK(pr.size() == 6 && pr[1] == 29 && pr[2] == 100 && pr[4] == 61 && pr[5] == 64, "peak link: CC pair bytes");
+        auto nr = PeakMidiMap::message({PeakMidiMap::NRPN, 3, 2, P_MODE, PeakMidiMap::U}, 99, 2);
+        CHECK(nr.size() == 9 && nr[0] == 0xB1 && nr[2] == 3 && nr[5] == 2 && nr[7] == 6 && nr[8] == 99, "peak link: NRPN bytes");
+    }
+
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

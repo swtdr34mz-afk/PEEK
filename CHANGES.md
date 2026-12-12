@@ -9,6 +9,50 @@ Discord post follow.
 ## Unreleased
 - Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
 
+## 1.8.1
+- Your own presets can live in folders now: every subfolder of your preset folder (Bass, Pluck, Pads ...) shows up as its own category in the preset menu <!-- no-announce -->
+
+## 1.8.0
+- A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - Oxford Pad (pad), Poly Brass (poly) and Fat Mono Bass (bass). PIPAPO is an instrument to learn, not a preset dispenser
+- Already had PIPAPO? Your own programs stay right where they are, and the old factory programs are kept for you in Programs/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
+
+## 1.7.0
+- New: PEAK LINK - PIPAPO's knobs turn a real Novation Peak's, or a Summit part's (patch menu > PEAK LINK). Choose the MIDI output and channel, CONNECT, FOLLOW: the whole sound is sent, then every knob you turn (CCs and NRPNs as the Peak's MIDI list has them). On a Summit, load a Single Patch and use its Global MIDI channel.
+
+## 1.6.2
+- MPE: switch it on in the patch menu - each note its own pitch bend (48 semitones), pressure and slide (CC 74); saved with the project
+
+## 1.6.1
+<!-- no-announce -->
+- Mac installer: the VST3 now goes into /Library/Audio/Plug-Ins/VST3/SWTDR34MZ (same as P0RT4L); an older copy right in VST3 is removed, so the DAW does not list it twice.
+
+## 1.6.0
+- New: VCM (OSC COMN 1 page, also on the phone): every voice gets its own small, fixed character - its oscillators a few cents off, its filter a little brighter or darker, its envelopes a shade quicker or slower - like a real instrument built from voice cards. 0 = off, so existing sounds stay as they are.
+- The ? now sits right beside PHONE, and Section zoom (the magnifiers) can be switched on or off there (off by default).
+
+## 1.5.10
+- Tests: the click test also moves the drives and the distortion. <!-- no-announce -->
+
+## 1.5.9
+- Fix: no more clicks when you turn the chorus, delay or reverb level up from zero or down to zero (turning the reverb off clicked hard): the levels glide over 10 ms now.
+- Tests: a click test (wave, each effect in and out, chorus type, distortion, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
+
+## 1.5.8
+- Type a value: Cmd-click (Ctrl-click on Windows/Linux) a knob or fader, type the number (units as shown: k, Hz, ms, s ...) or a switch's setting, Enter. Esc or a click elsewhere closes the box.
+
+## 1.5.7
+- Fix: a note-on that simply comes twice (with one note-off) no longer leaves the note hanging. <!-- no-announce -->
+
+## 1.5.6
+- Fix: chord changes written in the DAW keep every note - a note shared by both chords (its new start arriving before the old end) no longer drops out of the arpeggio or gets cut.
+
+## 1.5.5
+- Fix: no more hanging notes when you change the program while holding keys (e.g. to a program with the arpeggiator or unison on, or back). Letting go of the keys now always ends the notes.
+
+## 1.5.4
+- The value knob next to the display now follows the mouse like the other knobs: dragging up/down about 250 px covers the selected value's whole range (e.g. Spread), Shift for fine steps – no more endless dragging.
+
 ## 1.5.3
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)
 

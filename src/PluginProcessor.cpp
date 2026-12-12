@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (PEEK) */
 #include "PluginProcessor.h"
+#include "SwtdPresets.h"
 #include "PanelDialog.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 #include "PluginEditor.h"
 
 using namespace pk;
@@ -22,7 +25,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout PeekProcessor::createLayout(
         {P_GLIDE_ON, P_AENV, "voice", "Glide / Voice"},        {P_AENV, P_LFO1, "env", "Envelopes / Animate"},
         {P_LFO1, P_ARP_ON, "lfo", "LFOs"},                     {P_ARP_ON, P_DIST, "arp", "Arp / Clock"},
         {P_DIST, P_MOD1, "fx", "Effects"},                     {P_MOD1, P_MOD_END, "mod", "Mod Matrix"},
-        {P_FXMOD1, P_FXMOD_END, "fxmod", "FX Mod Matrix"}};
+        {P_FXMOD1, P_FXMOD_END, "fxmod", "FX Mod Matrix"}, {P_VCM, NPARAM, "vcm", "VCM"}};
     for (auto &g : GROUPS) {
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>(g.id, g.name, " | ");
         for (int p = g.from; p < g.to; p++) {
@@ -57,6 +60,7 @@ PeekProcessor::PeekProcessor()
 {
     for (int p = 0; p < NPARAM; p++)
         params[p] = apvts.getParameter(PARAM[p].id);
+    keepLegacyBank();
     loadUserPatches();
     live = FACTORY[0];
     applyPatch(FACTORY[0]);
@@ -71,6 +75,7 @@ void PeekProcessor::setupRemote()
     for (auto [id, label] : {std::pair{"freq", "Frequency"}, {"reso", "Resonance"}, {"drive", "Overdrive"}, {"postdrv", "Post Drive"},
                              {"fenv1", "Env 1 Depth"}, {"flfo1", "LFO 1 Depth"}, {"keytrk", "Key Track"}, {"vca_gain", "VCA Gain"}})
         remote.addParam(id, label, "FILTER");
+    remote.addParam("vcm", "VCM", "FILTER");
     for (auto [id, label] : {std::pair{"aenv_att", "A Attack"}, {"aenv_dec", "A Decay"}, {"aenv_sus", "A Sustain"}, {"aenv_rel", "A Release"},
                              {"m1env_att", "M1 Attack"}, {"m1env_dec", "M1 Decay"}, {"m1env_sus", "M1 Sustain"}, {"m1env_rel", "M1 Release"}})
         remote.addParam(id, label, "ENVELOPES");
@@ -233,17 +238,41 @@ juce::MemoryBlock PeekProcessor::patchFileData(const Patch &p)
     return juce::MemoryBlock(text.toRawUTF8(), text.getNumBytesAsUTF8());
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had PIPAPO before keeps the rest,
+ * written once as their own programs into Programs/Legacy (new players start without it). Their own programs are
+ * never touched. */
+void PeekProcessor::keepLegacyBank()
+{
+    bool usedBefore = winsize::file("PEEK").existsAsFile() || pdlg::docsOrAppData().getChildFile("PIPAPO").isDirectory() || pdlg::docsOrAppData().getChildFile("PEEK").isDirectory();
+    if (!welcome::firstRun("PEEK", usedBefore))
+        return;
+    auto folder = patchFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    for (int i = 0; i < NLEGACY; i++) {
+        juce::XmlElement x("PEEKPATCH");
+        patchToXml(LEGACY[i], x);
+        auto f = folder.getChildFile(juce::String(i + 1).paddedLeft('0', 3) + " "
+                                     + juce::File::createLegalFileName(juce::String(LEGACY[i].name)) + ".peek");
+        if (!f.existsAsFile())
+            x.writeTo(f);
+    }
+}
+
 void PeekProcessor::loadUserPatches()
 {
     userPatches.clear();
-    auto files = patchFolder().findChildFiles(juce::File::findFiles, false, "*.peek");
-    files.sort();
+    userCategories.clear();
+    /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
+    auto files = swtd::presets::files(patchFolder(), "*.peek");
     for (auto &f : files)
         if (auto xml = juce::XmlDocument::parse(f))
             if (xml->hasTagName("PEEKPATCH")) {
                 Patch p;
-                if (patchFromXml(*xml, p))
+                if (patchFromXml(*xml, p)) {
                     userPatches.push_back(p);
+                    userCategories.push_back(swtd::presets::categoryOf(f, patchFolder()));
+                }
             }
 }
 
@@ -288,14 +317,19 @@ void PeekProcessor::prepareToPlay(double sampleRate, int)
 
 void PeekProcessor::handleMidi(const juce::MidiMessage &m)
 {
-    if (m.isNoteOn())
+    const int ch = m.getChannel();
+    engine.setMpe(mpeOn.load());
+    if (m.isNoteOn()) {
+        engine.noteChannel(ch);
         engine.noteOn(juce::jlimit(0, 127, m.getNoteNumber() + transpose), m.getFloatVelocity());
+        engine.noteChannel(0);
+    }
     else if (m.isNoteOff())
         engine.noteOff(juce::jlimit(0, 127, m.getNoteNumber() + transpose));
     else if (m.isPitchWheel())
-        engine.bend((float)(m.getPitchWheelValue() - 8192) / 8192.0f);
+        engine.mpeBend(ch, (float)(m.getPitchWheelValue() - 8192) / 8192.0f);
     else if (m.isChannelPressure())
-        engine.pressure((float)m.getChannelPressureValue() / 127.0f);
+        engine.mpePressure(ch, (float)m.getChannelPressureValue() / 127.0f);
     else if (m.isAftertouch())
         engine.polyPressure(juce::jlimit(0, 127, m.getNoteNumber() + transpose), (float)m.getAfterTouchValue() / 127.0f);
     else if (m.isSustainPedalOn() || m.isSustainPedalOff())
@@ -303,6 +337,7 @@ void PeekProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber(), raw = m.getControllerValue();
         float v = (float)raw / 127.0f;
+        if (cc == 74 && mpeOn.load() && ch >= 2) { engine.mpeSlide(ch, v); return; }   /* (MPE slide: that note's) */
         switch (cc) {
         case 1: engine.modWheel(v); break;
         case 2: engine.breath(v); break;
@@ -433,6 +468,7 @@ void PeekProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("program", program, nullptr);
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
+    state.setProperty("mpe", mpeOn.load(), nullptr);
     {
         juce::SpinLock::ScopedLockType lock(nameLock);
         state.setProperty("patchName", juce::String(live.name), nullptr);
@@ -451,6 +487,7 @@ void PeekProcessor::setStateInformation(const void *data, int sizeInBytes)
     program = (int)state.getProperty("program", 0);
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
+    mpeOn = (bool)state.getProperty("mpe", false);
     {
         juce::SpinLock::ScopedLockType lock(nameLock);
         std::snprintf(live.name, NAME_LEN, "%s", state.getProperty("patchName", "Patch").toString().substring(0, NAME_LEN - 1).toRawUTF8());

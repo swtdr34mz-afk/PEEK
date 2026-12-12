@@ -12,6 +12,7 @@
 #pragma once
 #include "TipsText.h"
 #include "PluginProcessor.h"
+#include "SwtdWelcome.h"
 #include "ui/Look.h"
 
 class PeekPanel : public juce::Component, private juce::Timer
@@ -48,6 +49,7 @@ public:
     void openMenu(Menu m);
     void pageStep(int d);
     void valueStep(int d);
+    int valueSpan();
     void rowMenu(int r, juce::Rectangle<int> screen);
     void patchMenu(juce::Rectangle<int> screen);
     void saveDialog();
@@ -115,6 +117,7 @@ public:
     ~PeekEditor() override;
     void resized() override;
     bool sized = false;                      /* (resizes during the constructor keep nothing) */
+    void placeHelp();
     void zoomTo(int section);                /* the section zoom: a section as large as the window allows; -1: back */
     int zoomedSection() const { return zoomed; }
 
@@ -136,6 +139,8 @@ private:
     } anim{*this};
     /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
     swtd::Tips tips { this, "pipapo", kTips };
+    swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     swtd::HelpButton help { "pipapo" };
+    std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeekEditor)
 };
