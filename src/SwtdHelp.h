@@ -313,7 +313,8 @@ private:
     {
         if (std::abs(fs - filled) < 0.5f) return;
         filled = fs;
-        auto pos = text.getViewport() ? text.getViewport()->getViewPositionY() : 0;
+        auto *view = scroller();   /* (keeps the place read when the text is laid out again) */
+        auto pos = view ? view->getViewPositionY() : 0;
         text.clear();
         const juce::Colour hc(0xff00f6ff), tc(0xffd9e4e8), dc(0xffa9bcc4);
         auto put = [&](const juce::String &s, float size, bool bold, juce::Colour col) {
@@ -333,7 +334,15 @@ private:
             first = false;
         }
         text.moveCaretToTop(false);
-        if (auto *vp = text.getViewport()) vp->setViewPosition(0, pos);
+        if (view) view->setViewPosition(0, pos);
+    }
+    /* the TextEditor's own Viewport, found among its children: TextEditor::getViewport() is not in every JUCE
+       version these plugins build with */
+    juce::Viewport *scroller()
+    {
+        for (auto *ch : text.getChildren())
+            if (auto *vp = dynamic_cast<juce::Viewport *>(ch)) return vp;
+        return nullptr;
     }
     void close()
     {
