@@ -120,8 +120,27 @@ void Engine::setVoices(int n)
 }
 
 /* ------------------------------------------------------------------- notes --- */
-void Engine::noteOn(int note, float vel) { keyEvent(note, clampf(vel, 0.0f, 1.0f), true); }
-void Engine::noteOff(int note) { keyEvent(note, 0.0f, false); }
+void Engine::noteOn(int note, float vel)
+{
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] > 0)
+        keyAgain[note] = keyClock;
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] < 255)
+        keyCount[note]++;
+    keyEvent(note, clampf(vel, 0.0f, 1.0f), true);
+}
+void Engine::noteOff(int note)
+{
+    /* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off):
+       the key counted twice, the old note-off does not cut the new note */
+    if (note >= 0 && note < 128) {
+        if (keyCount[note] > 1 && keyClock - keyAgain[note] < 1024) {
+            keyCount[note]--;
+            return;
+        }
+        keyCount[note] = 0;
+    }
+    keyEvent(note, 0.0f, false);
+}
 
 void Engine::keyEvent(int note, float vel, bool down)
 {
@@ -145,6 +164,8 @@ void Engine::keyEvent(int note, float vel, bool down)
     anyHeld = nKeys > 0;
     if (pt.v[P_ARP_ON]) {
         bool latch = pt.v[P_ARP_LATCH] != 0;
+        if (!down)
+            stopNote(note);                              /* (a voice the key started before the patch switched the arp on) */
         if (down) {
             if (latch && !wasHeld) {                 /* (latched: a new chord after all were let go starts anew) */
                 arpN = 0;
@@ -184,8 +205,10 @@ void Engine::keyEvent(int note, float vel, bool down)
     if (down) {
         playNote(note, note, vel, mono() && wasHeld);
     } else if (mono()) {
-        if (note != monoNote)
-            return;                                      /* (a key held under the one sounding: nothing to do) */
+        if (note != monoNote) {
+            stopNote(note);                              /* (a poly voice from the patch before, if any) */
+            return;                                      /* (a key held under the one sounding: nothing else to do) */
+        }
         if (nKeys > 0) {                                 /* the last note held sounds again (legato) */
             int n = keys[nKeys - 1];
             playNote(n, n, keyVel[nKeys - 1], true);
@@ -193,6 +216,10 @@ void Engine::keyEvent(int note, float vel, bool down)
             stopNote(note);
     } else
         stopNote(note);
+    if (!down && nKeys == 0) {                           /* the last key up: the arp's notes of the patch before end too */
+        arpAllOff();
+        stopNote(K_ARP);
+    }
 }
 
 int Engine::findVoice(int note)
@@ -315,6 +342,13 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, int uni, bool le
 {
     const int mode = pt.v[P_MODE];
     const bool monoMode = mode <= VM_MONO2;
+    {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+        const bool own = mpe && noteCh >= 2;
+        v.ch = noteCh;
+        v.mbend = own ? chBend[noteCh] : 0.0f;
+        v.mpress = own ? chPress[noteCh] : 0.0f;
+        v.mslide = own ? chSlide[noteCh] : 0.0f;
+    }
     bool wasActive = v.active && v.e[0].st != ES_IDLE;
     bool legatoNow = legato && monoMode && wasActive && mode != VM_MONO2;
     v.active = true;
@@ -431,6 +465,27 @@ void Engine::sustain(bool on)
 }
 
 void Engine::bend(float v) { bendV = clampf(v, -1.0f, 1.0f); }
+void Engine::mpeBend(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { bend(x); return; }
+    chBend[ch] = clampf(x, -1.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mbend = chBend[ch];
+}
+void Engine::mpePressure(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { pressure(x); return; }
+    chPress[ch] = clampf(x, 0.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mpress = chPress[ch];
+}
+void Engine::mpeSlide(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) return;
+    chSlide[ch] = clampf(x, 0.0f, 1.0f) - 0.5f;
+    for (auto &v : V)
+        if (v.ch == ch) v.mslide = chSlide[ch];
+}
 void Engine::modWheel(float v) { mwV = clampf(v, 0.0f, 1.0f); }
 void Engine::pressure(float v) { atV = clampf(v, 0.0f, 1.0f); }
 void Engine::polyPressure(int note, float val)
@@ -462,6 +517,8 @@ void Engine::animateHold(bool on)
 
 void Engine::allOff()
 {
+    for (auto &k : keyCount)
+        k = 0;
     nKeys = 0;
     anyHeld = false;
     arpN = 0;
@@ -650,7 +707,7 @@ float Engine::srcValue(const Voice *v, int s) const
     switch (s) {
     case S_DIRECT: return 1.0f;
     case S_MODWHEEL: return ctl[1];
-    case S_AFTERTOUCH: return v ? maxf(ctl[2], v->press) : ctl[2];
+    case S_AFTERTOUCH: return v ? maxf(mpe && v->ch >= 2 ? v->mpress : ctl[2], v->press) : ctl[2];
     case S_EXPR: return ctl[3];
     case S_BREATH: return ctl[4];
     case S_VELOCITY: return v ? v->vel : 0.0f;
@@ -758,6 +815,13 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     const float dt = 1.0f / sr, cdt = (float)CH / sr;
     modulate(v);
     const float *d = v.dst;
+    /* VCM: this voice's card (made again only when the amount changes) */
+    if (P[P_VCM] != vcmAt) {
+        vcmAt = P[P_VCM];
+        swtd_vcm_make(vcm, MAXV, 3, swtd_vcm_seed("pipapo"), (float)P[P_VCM] / 127.0f);
+    }
+    const swtd_vcm_card_t *vc = &vcm[(int)(&v - V) * 3];
+    const float dtE = dt / vc[0].env;   /* (its envelopes a shade quicker or slower) */
 
     /* the envelopes' rates this chunk */
     float ka[3], kd[3], kr[3], sus[3], dly[3], hold[3];
@@ -769,9 +833,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float mD = d[(k == 0 ? D_AENV_D : k == 1 ? D_M1ENV_D : D_M2ENV_D)];
         float mR = d[(k == 0 ? D_AENV_R : k == 1 ? D_M1ENV_R : D_M2ENV_R)];
         float mDl = d[D_AENV_DLY + offs], mH = d[D_AENV_HLD + offs], mS = d[D_AENV_SUS + offs];
-        ka[k] = 1.0f - std::exp(-dt * 1.466f / attSec((float)E[ENV_ATT] + mA));
-        kd[k] = 1.0f - std::exp(-dt * 6.9f / decSec((float)E[ENV_DEC] + mD));
-        kr[k] = 1.0f - std::exp(-dt * 6.9f / relSec((float)E[ENV_REL] + mR));
+        ka[k] = 1.0f - std::exp(-dtE * 1.466f / attSec((float)E[ENV_ATT] + mA));
+        kd[k] = 1.0f - std::exp(-dtE * 6.9f / decSec((float)E[ENV_DEC] + mD));
+        kr[k] = 1.0f - std::exp(-dtE * 6.9f / relSec((float)E[ENV_REL] + mR));
         sus[k] = clampf(((float)E[ENV_SUS] + mS) / 127.0f, 0.0f, 1.0f);
         dly[k] = dlySec((float)E[ENV_DLY] + mDl);
         hold[k] = holdSec((float)E[ENV_HOLD] + mH);
@@ -808,10 +872,10 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         const int16_t *O = P + P_OSC1 + k * OSC_N;
         fixed[k] = (float)O[OSC_FIXNOTE];
         base[k] = (float)(12 * (O[OSC_RANGE] - 1) + O[OSC_COARSE]) + (float)O[OSC_FINE] * 0.01f + d[D_O123PITCH] +
-                  d[D_O1PITCH + k] + v.divO[k] * common + v.drift[k] + uni;
+                  d[D_O1PITCH + k] + v.divO[k] * common + v.drift[k] + uni + vc[k].cents * 0.01f;
         e2s[k] = env2Semis((float)O[OSC_ENV2]);
         l2s[k] = lfo2Semis((float)O[OSC_LFO2]);
-        bendS[k] = ctl[0] * (float)O[OSC_BEND];
+        bendS[k] = ctl[0] * (float)O[OSC_BEND] + (mpe && v.ch >= 2 ? v.mbend * 48.0f : 0.0f);   /* (MPE: the note's own, 48) */
     }
     /* glide */
     float gk = (P[P_GLIDE_ON] && v.pitch != v.target) ? 1.0f - std::exp(-dt * 4.0f / glideSec((float)P[P_GLIDE])) : 1.0f;
@@ -850,14 +914,14 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     tgt[3] = lvl(((float)P[P_LVL_NOISE] + d[D_NOISELEV]) / 255.0f) * 0.9f;
     tgt[4] = lvl(((float)P[P_LVL_RING] + d[D_RINGLEV]) / 255.0f) * 1.2f;
     tgt[5] = clampf(((float)P[P_DRIVE] + d[D_FILTDRV]) / 255.0f, 0.0f, 1.0f);
-    tgt[6] = clampf(((float)P[P_RESO] + d[D_FILTRES]) / 255.0f, 0.0f, 1.0f);
+    tgt[6] = clampf(((float)P[P_RESO] + d[D_FILTRES]) / 255.0f + vc[0].reso, 0.0f, 1.0f);
     tgt[7] = clampf(((float)P[P_POSTDRV] + d[D_FILTDIST]) / 127.0f, 0.0f, 1.0f);
     tgt[8] = clampf(((float)P[P_FOSC3] + d[D_O3FILT]) / 255.0f, 0.0f, 1.0f) * 5.0f;   /* octaves */
-    tgt[9] = clampf((float)P[P_VCA_GAIN] / 127.0f, 0.0f, 1.0f);
+    tgt[9] = clampf((float)P[P_VCA_GAIN] / 127.0f, 0.0f, 1.0f) * vc[0].level;
     float panPos = clampf(v.pan * (float)P[P_UNISPREAD] / 127.0f + ((float)P[P_PAN] + d[D_PAN]) / 64.0f, -1.0f, 1.0f);
     tgt[10] = panPos;
     tgt[11] = clampf(d[D_VCALEVEL], -1.0f, 1.0f);
-    const float cutTgtK = (float)P[P_FREQ], cutTgtM = d[D_FILTFREQ];
+    const float cutTgtK = (float)P[P_FREQ] + vc[0].cutoff * (255.0f / 10.2f) + (mpe && v.ch >= 2 ? v.mslide * 120.0f : 0.0f), cutTgtM = d[D_FILTFREQ];
     if (!v.smOk) {
         v.cutK = cutTgtK;
         v.cutM = cutTgtM;
@@ -1276,6 +1340,7 @@ void Engine::chunk()
 
 void Engine::render(float *L, float *R, int n)
 {
+    keyClock += (unsigned)n;
     while (n > 0) {
         if (gpos >= CH) {
             chunk();

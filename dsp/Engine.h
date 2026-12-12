@@ -22,6 +22,7 @@
 #include "Dsp.h"
 #include "Fx.h"
 #include "Params.h"
+#include "swtd_vcm.h"
 
 namespace pk
 {
@@ -40,6 +41,13 @@ public:
     int voiceCount() const { return nVoices; }
 
     void noteOn(int note, float vel);            /* vel 0..1 */
+    /* MPE: with it on, channels 2..16 are the notes' own - a note's bend (48 semitones), pressure and slide (CC 74:
+       its cutoff) come on its channel; channel 1 stays for everything. noteChannel: the next note-on's channel */
+    void setMpe(bool on) { mpe = on; }
+    void noteChannel(int ch) { noteCh = ch >= 0 && ch <= 16 ? ch : 0; }
+    void mpeBend(int ch, float v);
+    void mpePressure(int ch, float v);
+    void mpeSlide(int ch, float v);
     void noteOff(int note);
     void sustain(bool on);
     void bend(float v);                          /* -1..1 */
@@ -54,6 +62,7 @@ public:
     bool animateOn(int k) const { return anim[k] || animHeld[k]; }
     bool animateHolding() const { return animHold; }
     void allOff();
+    int keyDown(int note) const { return note >= 0 && note < 128 ? keyCount[note] : 0; }
     void panic();
     /* the host's transport: playing, its position (quarters), its tempo; sync: follow it (else the patch's clock) */
     void host(bool playing, double ppq, double bpm, bool sync);
@@ -84,6 +93,8 @@ private:
     struct Voice {
         bool active = false, gate = false, sus = false;
         int note = -1, key = -1;                 /* key: what plays it (a key, the arp's) */
+        int ch = 0;                              /* MPE: its channel; its own bend, pressure, slide (around 0) */
+        float mbend = 0.0f, mpress = 0.0f, mslide = 0.0f;
         float vel = 0.0f, press = 0.0f;
         float pitch = 60.0f, target = 60.0f, glideK = 0.0f, pre = 0.0f;
         float uniDet = 0.0f, pan = 0.0f;
@@ -114,6 +125,8 @@ private:
     Fx fx;
     FxSet fxs;
     Voice V[MAXV];
+    swtd_vcm_card_t vcm[MAXV * 3] = {};   /* VCM: a card per voice and oscillator */
+    int vcmAt = -1;                         /* (the amount they were made for) */
     int nVoices = 16, quality = 1;
     float sr = 44100.0f;
     const float *tab = nullptr;
@@ -122,6 +135,9 @@ private:
     /* the controllers, and gliding (5 ms) */
     float bendV = 0, mwV = 0, atV = 0, exV = 0, brV = 0, cvV = 0;
     float ctl[6] = {};
+    bool mpe = false;
+    int noteCh = 0;
+    float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};
     bool susOn = false;
     bool anim[2] = {}, animHeld[2] = {}, animHold = false;
     float animV[2] = {};
@@ -170,5 +186,8 @@ private:
     void envGate(Env &e, int base, const Voice &v, bool legato);
     int unisonN() const { return UNISON_VOICES[pt.v[P_UNISON]]; }
     bool mono() const { return pt.v[P_MODE] <= VM_MONO2; }
+    unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
+    unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */
+    unsigned keyClock = 0;
 };
 } // namespace pk
