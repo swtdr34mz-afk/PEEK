@@ -224,6 +224,138 @@ private:
     int nTips;
 };
 
+/* ------------------------------------------------------------------------------------------------ the offline manual --- */
+/* The manual inside the plugin, no internet needed: the "?" -> "Manual". Its text is the homepage manual without pictures,
+   made by tools/manuals/mantext.py into the plugin's src/ManualText.h (kManual). Shown over the editor like a sheet of
+   smoked glass; X, ESC or a click beside it closes it. */
+struct ManLine { char kind; const char *a, *b; };   /* 'H' chapter, 'S' sub-heading, 'P' paragraph, 'R' term + text */
+
+class ManualView : public juce::Component
+{
+public:
+    ManualView(const ManLine *lines, juce::String name) : man(lines), title(std::move(name))
+    {
+        setWantsKeyboardFocus(true);
+        text.setMultiLine(true, true); text.setReadOnly(true); text.setCaretVisible(false);
+        text.setScrollbarsShown(true); text.setPopupMenuEnabled(true);
+        text.setColour(juce::TextEditor::backgroundColourId, juce::Colours::transparentBlack);
+        text.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+        text.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
+        text.setColour(juce::TextEditor::highlightColourId, juce::Colour(0x5500f6ff));
+        text.onEscapeKey = [this] { close(); };
+        addAndMakeVisible(text);
+        setTitle("Manual"); setDescription(title + " manual");
+    }
+    /* open it over the editor that holds `from` (the "?") */
+    static void show(juce::Component &from, const ManLine *lines, const juce::String &name)
+    {
+        juce::Component *ed = from.findParentComponentOfClass<juce::AudioProcessorEditor>();
+        if (ed == nullptr) ed = from.getParentComponent();
+        if (ed == nullptr || lines == nullptr) return;
+        for (auto *c : ed->getChildren()) if (dynamic_cast<ManualView *>(c) != nullptr) { c->toFront(true); return; }
+        auto *v = new ManualView(lines, name);
+        ed->addAndMakeVisible(v);
+        v->setBounds(ed->getLocalBounds());
+        v->toFront(true); v->grabKeyboardFocus();
+    }
+    void resized() override
+    {
+        auto c = card();
+        float u = c.getWidth() / 60.0f;   /* everything scales with the window */
+        text.setBounds(c.reduced(u * 1.6f).withTrimmedTop(u * 4.2f).toNearestInt());
+        fill(juce::jlimit(11.0f, 22.0f, u * 0.62f));
+    }
+    void paint(juce::Graphics &g) override
+    {
+        g.fillAll(juce::Colour(0xb0000000));
+        auto c = card(); float u = c.getWidth() / 60.0f, rr = u * 0.9f;
+        g.setColour(juce::Colour(0xf20b1114)); g.fillRoundedRectangle(c, rr);
+        /* smoked glass: a soft, wide sheen from the top left, no hard edge */
+        juce::ColourGradient sh(juce::Colours::white.withAlpha(0.07f), c.getX(), c.getY(),
+                                juce::Colours::transparentWhite, c.getX() + c.getWidth() * 0.55f, c.getY() + c.getHeight() * 0.5f, false);
+        g.setGradientFill(sh); g.fillRoundedRectangle(c, rr);
+        g.setColour(juce::Colour(0xff00f6ff).withAlpha(0.45f)); g.drawRoundedRectangle(c.reduced(0.5f), rr, 1.2f);
+        auto head = c.reduced(u * 1.6f).removeFromTop(u * 3.2f);
+        g.setColour(juce::Colour(0xff00f6ff));
+        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(15.0f, 32.0f, u * 1.1f), juce::Font::bold)));
+        g.drawText(title + "  -  MANUAL", head, juce::Justification::centredLeft);
+        g.setColour(juce::Colour(0xff00f6ff).withAlpha(0.25f));
+        g.fillRect(head.getX(), head.getBottom() + u * 0.3f, head.getWidth(), 1.0f);
+        auto x = closeBox();
+        g.setColour(juce::Colour(0xff00f6ff).withAlpha(overX ? 1.0f : 0.7f));
+        float k = x.getWidth() * 0.3f;
+        g.drawLine(x.getX() + k, x.getY() + k, x.getRight() - k, x.getBottom() - k, 2.0f);
+        g.drawLine(x.getRight() - k, x.getY() + k, x.getX() + k, x.getBottom() - k, 2.0f);
+    }
+    void mouseMove(const juce::MouseEvent &e) override { bool o = closeBox().contains(e.position); if (o != overX) { overX = o; repaint(); } }
+    void mouseUp(const juce::MouseEvent &e) override
+    {
+        if (closeBox().contains(e.position) || !card().contains(e.position)) close();
+    }
+    bool keyPressed(const juce::KeyPress &k) override
+    {
+        if (k == juce::KeyPress::escapeKey) { close(); return true; }
+        return false;
+    }
+private:
+    juce::Rectangle<float> card() const
+    {
+        auto b = getLocalBounds().toFloat();
+        float w = juce::jmin(b.getWidth() * 0.86f, b.getHeight() * 1.5f), h = b.getHeight() * 0.88f;
+        return b.withSizeKeepingCentre(w, h);
+    }
+    juce::Rectangle<float> closeBox() const
+    {
+        auto c = card(); float u = c.getWidth() / 60.0f, s = u * 2.4f;
+        return { c.getRight() - u * 1.2f - s, c.getY() + u * 1.6f + (u * 3.2f - s) * 0.5f, s, s };
+    }
+    void fill(float fs)
+    {
+        if (std::abs(fs - filled) < 0.5f) return;
+        filled = fs;
+        auto *view = scroller();   /* (keeps the place read when the text is laid out again) */
+        auto pos = view ? view->getViewPositionY() : 0;
+        text.clear();
+        const juce::Colour hc(0xff00f6ff), tc(0xffd9e4e8), dc(0xffa9bcc4);
+        auto put = [&](const juce::String &s, float size, bool bold, juce::Colour col) {
+            text.setFont(juce::Font(juce::FontOptions(size, bold ? juce::Font::bold : juce::Font::plain)));
+            text.setColour(juce::TextEditor::textColourId, col);
+            text.insertTextAtCaret(s);
+        };
+        bool first = true;
+        for (auto *l = man; l->a != nullptr; ++l) {
+            juce::String a = juce::String::fromUTF8(l->a), b = juce::String::fromUTF8(l->b);
+            switch (l->kind) {
+                case 'H': put(juce::String(first ? "" : "\n") + a.toUpperCase() + "\n", fs * 1.35f, true, hc); break;
+                case 'S': put("\n" + a + "\n", fs * 1.1f, true, tc); break;
+                case 'R': put(a + "   ", fs, true, tc); put(b + "\n", fs, false, dc); break;
+                default:  put(a + "\n", fs, false, dc); break;
+            }
+            first = false;
+        }
+        text.moveCaretToTop(false);
+        if (view) view->setViewPosition(0, pos);
+    }
+    /* the TextEditor's own Viewport, found among its children: TextEditor::getViewport() is not in every JUCE
+       version these plugins build with */
+    juce::Viewport *scroller()
+    {
+        for (auto *ch : text.getChildren())
+            if (auto *vp = dynamic_cast<juce::Viewport *>(ch)) return vp;
+        return nullptr;
+    }
+    void close()
+    {
+        juce::Component::SafePointer<ManualView> self(this);
+        juce::MessageManager::callAsync([self] { if (self != nullptr) delete self.getComponent(); });
+    }
+    const ManLine *man;
+    juce::String title;
+    juce::TextEditor text;
+    float filled = 0.0f;
+    bool overX = false;
+};
+
 /* the round "?": Open the manual, Tooltips on / off, Section zoom on / off (withZoom).
    Its place is the same in every plugin: right beside the PHONE button (placeBesidePhone), or - a plugin without
    PHONE - in the window's top right corner (placeCorner). onChange: called after a switch was flipped (a plugin with
@@ -232,6 +364,8 @@ class HelpButton : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     HelpButton &withZoom(bool has = true) { zoomItem = has; return *this; }   /* the plugin has section zoom */
+    /* the built-in manual (src/ManualText.h's kManual, mantext.py): "Manual" opens it in the plugin, offline */
+    HelpButton &withManual(const ManLine *lines, juce::String name) { man = lines; manName = std::move(name); return *this; }
     std::function<void()> onChange;
     explicit HelpButton(juce::String manualSlug) : slug(std::move(manualSlug))
     {
@@ -274,20 +408,23 @@ public:
     {
         if (!getLocalBounds().contains(e.getPosition())) return;
         juce::PopupMenu m;
-        m.addItem(1, "Open the manual");
+        if (man != nullptr) { m.addItem(4, "Manual"); m.addItem(1, "Manual online (with pictures)"); }
+        else m.addItem(1, "Open the manual");
         m.addItem(2, "Tooltips", true, HelpSettings::tips());
         if (zoomItem) m.addItem(3, "Section zoom", true, HelpSettings::zoom());
         juce::String s = slug;
         juce::Component::SafePointer<HelpButton> self(this);
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [s, self](int r) {
             if (r == 1) juce::URL("https://swtdr34mz-afk.github.io/manuals/" + s + "/").launchInDefaultBrowser();
+            if (r == 4 && self != nullptr) ManualView::show(*self, self->man, self->manName);
             if (r == 2) HelpSettings::setTips(!HelpSettings::tips());
             if (r == 3) HelpSettings::setZoom(!HelpSettings::zoom());
             if ((r == 2 || r == 3) && self != nullptr && self->onChange) self->onChange();
         });
     }
 private:
-    juce::String slug;
+    juce::String slug, manName;
+    const ManLine *man = nullptr;
     bool over = false, zoomItem = false;
 };
 
@@ -390,11 +527,50 @@ public:
         if (hasUnit) *hasUnit = unit;
         return true;
     }
+    /* a note as typed or shown: "C3", "F#2", "Bb1", "A2 +12" (cents after it) - in semitones (C0 = 0); the same
+       reading on both sides, so the plugin's own octave numbering is kept */
+    static bool readNote(const juce::String &text, double &semis)
+    {
+        auto s = text.trim().toUpperCase();
+        if (s.isEmpty()) return false;
+        static const int base[7] = {9, 11, 0, 2, 4, 5, 7};   /* A B C D E F G */
+        auto c = s[0];
+        if (c < 'A' || c > 'G') return false;
+        int n = base[c - 'A'], i = 1;
+        if (i < s.length() && s[i] == '#') { n++; i++; }
+        else if (i < s.length() && s[i] == 'B' && i + 1 < s.length() && (s[i + 1] == '-' || (s[i + 1] >= '0' && s[i + 1] <= '9'))) { n--; i++; }
+        int j = i;
+        if (j < s.length() && s[j] == '-') j++;
+        if (j >= s.length() || s[j] < '0' || s[j] > '9') return false;
+        while (j < s.length() && s[j] >= '0' && s[j] <= '9') j++;
+        int oct = s.substring(i, j).getIntValue();
+        double cents = 0.0;
+        auto rest = s.substring(j).trim();
+        if (rest.isNotEmpty()) {
+            if (!(rest[0] == '+' || rest[0] == '-' || (rest[0] >= '0' && rest[0] <= '9'))) return false;
+            cents = rest.retainCharacters("+-0123456789.").getDoubleValue();
+        }
+        semis = oct * 12.0 + n + cents / 100.0;
+        return true;
+    }
     /* the parameter's 0..1 value for what was typed */
     static bool parse(juce::AudioProcessorParameter &p, const juce::String &typed, float &out)
     {
         auto t = typed.trim();
         if (t.isEmpty()) return false;
+        double wantNote, shownNote;
+        if (readNote(t, wantNote) && readNote(p.getText(0.5f, 64), shownNote)) {   /* a control shown as notes */
+            const int N = 7201;
+            double best = 1e300;
+            for (int k = 0; k < N; k++) {
+                float v = (float)k / (float)(N - 1);
+                double d;
+                if (!readNote(p.getText(v, 64), d)) continue;
+                double e = std::abs(d - wantNote);
+                if (e < best) { best = e; out = v; }
+            }
+            if (best < 1e299) return true;
+        }
         int steps = p.getNumSteps();
         if (steps >= 2 && steps <= 512) {
             bool numeric = false;
