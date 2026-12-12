@@ -459,6 +459,25 @@ int main()
         double b = balance(p);
         CHECK(std::fabs(b) < 0.5, "balance: Init Patch, spread mode %d: %+.2f dB", m, b);
     }
+    /* the amp envelope's RELEASE all the way up: the note still sounds a second after the key (a release cut short
+       was a bug in SUPER GEMEIN - this keeps it from coming back) */
+    {
+        Engine e;
+        e.prepare(44100.0);
+        Patch p;
+        patchInit(p);
+        p.v[P_AENV + ENV_SUS] = 127;
+        p.v[P_AENV + ENV_REL] = 127;
+        e.setPatch(p);
+        run(e, 4410);
+        e.noteOn(60, 0.8f);
+        run(e, 22050);
+        e.noteOff(60);
+        run(e, 44100);                                   /* one second after the key */
+        Stats a = run(e, 4410);
+        std::printf("  release max: rms %.4f a second after the key\n", a.rms);
+        CHECK(a.rms > 0.001, "amp RELEASE at max: silent a second after the key (%.5f)", a.rms);
+    }
     /* a patch change while keys are held: letting go ends every note (a bug SCH1T had - Phillix, Discord) */
     {
         Engine e;
