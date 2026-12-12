@@ -263,7 +263,7 @@ public:
         auto c = card();
         float u = c.getWidth() / 60.0f;   /* everything scales with the window */
         text.setBounds(c.reduced(u * 1.6f).withTrimmedTop(u * 4.2f).toNearestInt());
-        fill(juce::jlimit(13.0f, 24.0f, c.getHeight() / 36.0f));   /* ~17 px at the standard size: easy to read */
+        fill(juce::jlimit(11.0f, 22.0f, u * 0.62f));
     }
     void paint(juce::Graphics &g) override
     {
@@ -277,7 +277,7 @@ public:
         g.setColour(juce::Colour(0xff00f6ff).withAlpha(0.45f)); g.drawRoundedRectangle(c.reduced(0.5f), rr, 1.2f);
         auto head = c.reduced(u * 1.6f).removeFromTop(u * 3.2f);
         g.setColour(juce::Colour(0xff00f6ff));
-        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(16.0f, 34.0f, c.getHeight() / 26.0f), juce::Font::bold)));
+        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(15.0f, 32.0f, u * 1.1f), juce::Font::bold)));
         g.drawText(title + "  -  MANUAL", head, juce::Justification::centredLeft);
         g.setColour(juce::Colour(0xff00f6ff).withAlpha(0.25f));
         g.fillRect(head.getX(), head.getBottom() + u * 0.3f, head.getWidth(), 1.0f);
@@ -301,7 +301,7 @@ private:
     juce::Rectangle<float> card() const
     {
         auto b = getLocalBounds().toFloat();
-        float w = juce::jmin(b.getWidth() * 0.86f, b.getHeight() * 1.15f), h = b.getHeight() * 0.9f;
+        float w = juce::jmin(b.getWidth() * 0.86f, b.getHeight() * 1.5f), h = b.getHeight() * 0.88f;
         return b.withSizeKeepingCentre(w, h);
     }
     juce::Rectangle<float> closeBox() const
@@ -313,6 +313,7 @@ private:
     {
         if (std::abs(fs - filled) < 0.5f) return;
         filled = fs;
+        auto pos = text.getViewport() ? text.getViewport()->getViewPositionY() : 0;
         text.clear();
         const juce::Colour hc(0xff00f6ff), tc(0xffd9e4e8), dc(0xffa9bcc4);
         auto put = [&](const juce::String &s, float size, bool bold, juce::Colour col) {
@@ -326,12 +327,13 @@ private:
             switch (l->kind) {
                 case 'H': put(juce::String(first ? "" : "\n") + a.toUpperCase() + "\n", fs * 1.35f, true, hc); break;
                 case 'S': put("\n" + a + "\n", fs * 1.1f, true, tc); break;
-                case 'R': put(a + "   ", fs, true, tc); put(b + "\n", fs, false, dc); put("\n", fs * 0.35f, false, dc); break;
+                case 'R': put(a + "   ", fs, true, tc); put(b + "\n", fs, false, dc); break;
                 default:  put(a + "\n", fs, false, dc); break;
             }
             first = false;
         }
         text.moveCaretToTop(false);
+        if (auto *vp = text.getViewport()) vp->setViewPosition(0, pos);
     }
     void close()
     {
@@ -516,11 +518,50 @@ public:
         if (hasUnit) *hasUnit = unit;
         return true;
     }
+    /* a note as typed or shown: "C3", "F#2", "Bb1", "A2 +12" (cents after it) - in semitones (C0 = 0); the same
+       reading on both sides, so the plugin's own octave numbering is kept */
+    static bool readNote(const juce::String &text, double &semis)
+    {
+        auto s = text.trim().toUpperCase();
+        if (s.isEmpty()) return false;
+        static const int base[7] = {9, 11, 0, 2, 4, 5, 7};   /* A B C D E F G */
+        auto c = s[0];
+        if (c < 'A' || c > 'G') return false;
+        int n = base[c - 'A'], i = 1;
+        if (i < s.length() && s[i] == '#') { n++; i++; }
+        else if (i < s.length() && s[i] == 'B' && i + 1 < s.length() && (s[i + 1] == '-' || (s[i + 1] >= '0' && s[i + 1] <= '9'))) { n--; i++; }
+        int j = i;
+        if (j < s.length() && s[j] == '-') j++;
+        if (j >= s.length() || s[j] < '0' || s[j] > '9') return false;
+        while (j < s.length() && s[j] >= '0' && s[j] <= '9') j++;
+        int oct = s.substring(i, j).getIntValue();
+        double cents = 0.0;
+        auto rest = s.substring(j).trim();
+        if (rest.isNotEmpty()) {
+            if (!(rest[0] == '+' || rest[0] == '-' || (rest[0] >= '0' && rest[0] <= '9'))) return false;
+            cents = rest.retainCharacters("+-0123456789.").getDoubleValue();
+        }
+        semis = oct * 12.0 + n + cents / 100.0;
+        return true;
+    }
     /* the parameter's 0..1 value for what was typed */
     static bool parse(juce::AudioProcessorParameter &p, const juce::String &typed, float &out)
     {
         auto t = typed.trim();
         if (t.isEmpty()) return false;
+        double wantNote, shownNote;
+        if (readNote(t, wantNote) && readNote(p.getText(0.5f, 64), shownNote)) {   /* a control shown as notes */
+            const int N = 7201;
+            double best = 1e300;
+            for (int k = 0; k < N; k++) {
+                float v = (float)k / (float)(N - 1);
+                double d;
+                if (!readNote(p.getText(v, 64), d)) continue;
+                double e = std::abs(d - wantNote);
+                if (e < best) { best = e; out = v; }
+            }
+            if (best < 1e299) return true;
+        }
         int steps = p.getNumSteps();
         if (steps >= 2 && steps <= 512) {
             bool numeric = false;
